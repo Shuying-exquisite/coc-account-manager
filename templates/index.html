@@ -1717,9 +1717,18 @@
         }
 
         async function openRaisingDetail(id) {
-            // 详情内容待定：先提供一个空白界面，等确认要放什么再填充
             document.getElementById('raisingDetailTitle').textContent = '';
-            document.getElementById('raisingDetailContent').innerHTML = '';
+            document.getElementById('raisingDetailContent').innerHTML = `
+                <div style="display:flex; flex-direction:column; gap:24px; padding:24px 8px;">
+                    <div class="form-group">
+                        <label>查询账号</label>
+                        <input type="text" id="detailQueryAccount" placeholder="输入查询账号">
+                    </div>
+                    <div class="form-group">
+                        <label>查询账号密码</label>
+                        <input type="password" id="detailQueryPassword" placeholder="输入查询账号密码">
+                    </div>
+                </div>`;
             document.getElementById('raisingDetailOverlay').classList.add('active');
         }
 
