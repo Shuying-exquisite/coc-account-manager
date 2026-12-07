@@ -373,11 +373,11 @@
         .th-level-max { background: linear-gradient(135deg, #d4a017, #ffd700); box-shadow: 0 0 10px rgba(255,215,0,0.4); }
 
         /* 起号进度可视化 */
-        .raising-progress { min-width: 130px; }
-        .raising-progress-head { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); margin-bottom: 3px; }
+        .raising-progress { width: 84px; }
+        .raising-progress-head { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: var(--text-secondary); margin-bottom: 3px; white-space: nowrap; }
         .raising-progress-head b { color: var(--warning); }
         .raising-progress-head .done { color: var(--success); }
-        .raising-progress-track { height: 7px; background: var(--bg-primary); border-radius: 4px; overflow: hidden; }
+        .raising-progress-track { height: 6px; background: var(--bg-primary); border-radius: 3px; overflow: hidden; }
         .raising-progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2980b9, #f39c12, #ffd700); transition: width .5s ease; }
         .raising-progress-fill.full { background: linear-gradient(90deg, #27ae60, #2ecc71); }
 
@@ -840,7 +840,6 @@
                                 <th>账号归属</th>
                                 <th>账号名称</th>
                                 <th>绑定详情</th>
-                                <th>账号</th>
                                 <th>玩家标签</th>
                                 <th>起号设备</th>
                                 <th>当前本</th>
@@ -1516,7 +1515,7 @@
 
             const tbody = document.getElementById('raisingTableBody');
             if (accounts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="11" class="empty-row">暂无起号数据</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="empty-row">暂无起号数据</td></tr>';
                 return;
             }
 
@@ -1557,7 +1556,6 @@
                         <td><span class="badge ${acc.owner_type === '本人' ? 'badge-self' : 'badge-friend'}">${acc.owner_type || '-'}</span> <span class="badge ${acc.platform === 'QQ' ? 'badge-qq' : 'badge-wx'}">${acc.platform || '-'}</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${acc.owner_name || ''}</div></td>
                         <td style="font-weight:600;">${acc.account_name || '-'}</td>
                         <td style="color:var(--text-secondary);">${acc.binding_detail || '-'}</td>
-                        <td style="font-family:monospace;font-size:12px;">${acc.account_id || '-'}</td>
                         <td style="font-family:monospace;font-size:12px;color:var(--info);">${acc.player_tag || '-'}</td>
                         <td style="font-family:monospace;color:var(--accent);font-weight:600;">${acc.device_number || '-'}</td>
                         <td><span class="th-badge ${thClass}">${acc.town_hall_level || 0}</span></td>
