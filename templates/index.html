@@ -1728,8 +1728,20 @@
                         <label>查询账号密码</label>
                         <input type="password" id="detailQueryPassword" placeholder="输入查询账号密码">
                     </div>
+                    <div style="display:flex; justify-content:center; margin-top:8px;">
+                        <button class="nav-btn primary" id="detailLockBtn" onclick="lockDetailPassword()">🔒 锁定账号密码</button>
+                    </div>
                 </div>`;
             document.getElementById('raisingDetailOverlay').classList.add('active');
+        }
+
+        function lockDetailPassword() {
+            const account = document.getElementById('detailQueryAccount').value.trim();
+            const password = document.getElementById('detailQueryPassword').value;
+            if (!account) { showToast('请先输入查询账号', 'error'); return; }
+            if (!password) { showToast('请先输入查询账号密码', 'error'); return; }
+            // 锁定逻辑待定：目前先给反馈，等确认要做什么处理再接
+            showToast('账号密码已提交锁定（功能待接入）', 'success');
         }
 
         async function openRaisingEditModal(id) {
