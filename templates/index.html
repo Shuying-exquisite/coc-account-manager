@@ -1265,16 +1265,35 @@
             // 账号主表展示全部账号（含起号账号），起号账号当作普通账号显示，不在主表做任何特殊标记。
 
             // 前端排序
-            // 默认（未选排序）：起号账号优先，其余按大本营等级降序
+            // 默认（未选排序）：起号账号排最前，且顺序与「起号管理」界面完全一致
+            //   —— 有序号的按 raising_seq 升序在前，没序号的按设备号（数字优先）在后；
+            //   非起号账号按大本营等级降序。
             // 手动选了排序项：完全尊重用户选择
             const isRaising = (a) => (a.device_number !== null && a.device_number !== undefined &&
                                       String(a.device_number).trim() !== '');
+            const seqOf = (a) => (a.raising_seq === null || a.raising_seq === undefined || a.raising_seq === '') ? null : Number(a.raising_seq);
+            const devOf = (a) => String(a.device_number == null ? '' : a.device_number);
+            // 复刻起号界面 SQL: ORDER BY (raising_seq IS NULL), raising_seq,
+            //                    CAST(device_number AS INTEGER), device_number
+            const compareRaising = (a, b) => {
+                const sa = seqOf(a), sb = seqOf(b);
+                if (sa === null && sb !== null) return 1;
+                if (sa !== null && sb === null) return -1;
+                if (sa !== null && sb !== null && sa !== sb) return sa - sb;
+                const da = devOf(a), db = devOf(b);
+                const na = parseInt(da, 10), nb = parseInt(db, 10);
+                const naNum = !isNaN(na), nbNum = !isNaN(nb);
+                if (naNum && nbNum && na !== nb) return na - nb;      // 设备号数字部分
+                if (da !== db) return da < db ? -1 : 1;                // 再按原始字符串
+                return 0;
+            };
             const sortBy = document.getElementById('sortBy').value;
             if (!sortBy) {
                 accounts = accounts.slice().sort((a, b) => {
                     const ra = isRaising(a), rb = isRaising(b);
                     if (ra !== rb) return ra ? -1 : 1;   // 起号账号排前面
-                    return (b.town_hall_level || 0) - (a.town_hall_level || 0);  // 大本营降序
+                    if (ra && rb) return compareRaising(a, b);  // 与起号界面同序
+                    return (b.town_hall_level || 0) - (a.town_hall_level || 0);  // 非起号：大本营降序
                 });
             } else {
                 const dir = sortBy.endsWith('_asc') ? 1 : -1;
