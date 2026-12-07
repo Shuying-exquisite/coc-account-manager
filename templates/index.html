@@ -1718,6 +1718,15 @@
 
         let detailCurrentId = null;
 
+        function toggleDetailPassword() {
+            const inp = document.getElementById('detailQueryPassword');
+            const btn = document.getElementById('detailPwdToggle');
+            if (!inp || !btn) return;
+            const show = inp.type === 'password';
+            inp.type = show ? 'text' : 'password';
+            btn.textContent = show ? '🙈 隐藏' : '👁 显示';
+        }
+
         async function openRaisingDetail(id) {
             detailCurrentId = id;
             document.getElementById('raisingDetailTitle').textContent = '';
@@ -1729,7 +1738,10 @@
                     </div>
                     <div class="form-group">
                         <label>查询账号密码</label>
-                        <input type="password" id="detailQueryPassword" placeholder="输入查询账号密码">
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input type="password" id="detailQueryPassword" placeholder="输入查询账号密码" style="flex:1;">
+                            <button type="button" class="nav-btn" id="detailPwdToggle" onclick="toggleDetailPassword()" style="flex-shrink:0;">👁 显示</button>
+                        </div>
                     </div>
                     <div style="display:flex; justify-content:center; margin-top:8px;">
                         <button class="nav-btn primary" id="detailLockBtn" onclick="lockDetailPassword()">🔒 锁定账号密码</button>
