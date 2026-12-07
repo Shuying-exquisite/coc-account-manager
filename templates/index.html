@@ -1264,9 +1264,19 @@
 
             // 账号主表展示全部账号（含起号账号），起号账号当作普通账号显示，不在主表做任何特殊标记。
 
-            // 前端排序：大本营等级 / 最后登录时间（空值始终排在末尾）
+            // 前端排序
+            // 默认（未选排序）：起号账号优先，其余按大本营等级降序
+            // 手动选了排序项：完全尊重用户选择
+            const isRaising = (a) => (a.device_number !== null && a.device_number !== undefined &&
+                                      String(a.device_number).trim() !== '');
             const sortBy = document.getElementById('sortBy').value;
-            if (sortBy) {
+            if (!sortBy) {
+                accounts = accounts.slice().sort((a, b) => {
+                    const ra = isRaising(a), rb = isRaising(b);
+                    if (ra !== rb) return ra ? -1 : 1;   // 起号账号排前面
+                    return (b.town_hall_level || 0) - (a.town_hall_level || 0);  // 大本营降序
+                });
+            } else {
                 const dir = sortBy.endsWith('_asc') ? 1 : -1;
                 const byTH = sortBy.startsWith('th');
                 accounts = accounts.slice().sort((a, b) => {
