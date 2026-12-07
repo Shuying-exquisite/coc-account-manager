@@ -815,6 +815,7 @@
                 </div>
             </div>
             <div class="modal-footer">
+                <button class="nav-btn danger" id="deleteAccountBtn" onclick="deleteAccount(editingId)" style="margin-right:auto;">🗑️ 删除账户</button>
                 <button class="nav-btn" onclick="closeModal()">取消</button>
                 <button class="nav-btn primary" onclick="saveAccount()">保存</button>
             </div>
@@ -1301,10 +1302,9 @@
                 const locked = (acc.device_number !== null && acc.device_number !== undefined &&
                                 String(acc.device_number).trim() !== '');
                 const actionHtml = locked
-                    ? `<button class="action-btn locked" onclick="showRaisingLockedTip()" title="该账号已加入起号管理（设备 ${acc.device_number}），请在「🚀 起号」中编辑">🔒 编辑</button>
-                       <button class="action-btn delete locked" onclick="showRaisingLockedTip()" title="该账号已加入起号管理，请在「🚀 起号」中操作">🔒 删除</button>`
-                    : `<button class="action-btn" onclick="openEditModal(${acc.id})">编辑</button>
-                       <button class="action-btn delete" onclick="deleteAccount(${acc.id})">删除</button>`;
+                    ? `<button class="action-btn locked" onclick="showRaisingLockedTip()" title="该账号已加入起号管理（设备 ${acc.device_number}），请在「🚀 起号」中编辑">🔒 编辑</button>`
+                    : `<button class="action-btn" onclick="openEditModal(${acc.id})">编辑</button>`;
+                // 删除入口已移入编辑弹窗（带二次确认），主表不再直接放删除按钮
                 return `
                     <tr>
                         <td style="color: var(--text-muted);">${sequence}</td>
@@ -1350,6 +1350,7 @@
         // ==================== 模态框 ====================
         function openAddModal() {
             editingId = null;
+            document.getElementById('deleteAccountBtn').style.display = 'none';  // 新增态无删除
             document.getElementById('modalTitle').textContent = '新增账户';
             // 根据当前选中的主表分类，自动默认新增账号的归属和平台
             const cfg = CATEGORY_MAP[currentCategory] || { owner_type: '本人', platform: 'QQ' };
@@ -1378,6 +1379,7 @@
                 return;
             }
             editingId = id;
+            document.getElementById('deleteAccountBtn').style.display = '';  // 编辑态显示删除
             document.getElementById('modalTitle').textContent = '编辑账户';
             document.getElementById('formOwnerType').value = acc.owner_type || '本人';
             document.getElementById('formPlatform').value = acc.platform || 'QQ';
@@ -1440,15 +1442,21 @@
         }
 
         async function deleteAccount(id) {
-            if (!await showConfirm('确定要删除这个账户吗？')) return;
+            if (!id) { showToast('请先保存新增账户再删除', 'error'); return; }
+            // 二次确认：第一道常规询问，第二道强调不可恢复
+            if (!await showConfirm('确定要删除这个账户吗？\n\n删除后该账号的所有数据将无法找回。')) return;
+            if (!await showConfirm('⚠️ 再次确认：真的要永久删除吗？\n\n此操作不可撤销，请确认账号数据不再需要。')) return;
             const res = await fetch(`/api/accounts/${id}`, { method: 'DELETE' });
             if (res.ok) {
                 showToast('删除成功');
+                closeModal();
                 await loadStatistics();
                 await loadAccounts();
                 await loadLogs();
             } else {
-                showToast('删除失败', 'error');
+                let msg = '删除失败';
+                try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
+                showToast(msg, 'error');
             }
         }
 
