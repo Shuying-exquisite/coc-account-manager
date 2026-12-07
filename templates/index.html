@@ -1717,10 +1717,9 @@
         }
 
         async function openRaisingDetail(id) {
-            // 先置空内容再打开弹窗，避免闪现上一个账号的残留信息
-            document.getElementById('raisingDetailTitle').textContent = '起号详情';
-            document.getElementById('raisingDetailContent').innerHTML =
-                '<div style="padding:30px;color:var(--text-muted);text-align:center;">加载中…</div>';
+            // 先彻底置空内容再打开弹窗，避免闪现上一个账号的残留信息
+            document.getElementById('raisingDetailTitle').textContent = '';
+            document.getElementById('raisingDetailContent').innerHTML = '';
             document.getElementById('raisingDetailOverlay').classList.add('active');
             const res = await fetch(`/api/raising/${id}`);
             if (!res.ok) {
