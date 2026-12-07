@@ -392,11 +392,12 @@
             background: none;
             border: 1px solid var(--border-light);
             color: var(--text-secondary);
-            padding: 4px 10px;
+            padding: 4px 8px;
             border-radius: 6px;
             cursor: pointer;
             font-size: 12px;
-            margin-right: 4px;
+            margin-right: 2px;
+            white-space: nowrap;
             transition: all 0.2s;
         }
 
@@ -1628,7 +1629,7 @@
                         <td style="font-family:monospace;color:var(--accent);font-weight:600;">${acc.device_number || '-'}</td>
                         <td><span class="th-badge ${thClass}">${acc.town_hall_level || 0}</span></td>
                         <td>${progressHtml}</td>
-                        <td>
+                        <td style="white-space:nowrap;">
                             <button class="action-btn" onclick="openRaisingDetail(${acc.id})">详情</button>
                             <button class="action-btn" onclick="openRaisingEditModal(${acc.id})">编辑</button>
                             <button class="action-btn" onclick="finishRaisingAccount(${acc.id})" title="已练成：把大本营等级更新为目标等级，并移出起号列表">✓ 完成起号</button>
@@ -1716,8 +1717,18 @@
         }
 
         async function openRaisingDetail(id) {
+            // 先置空内容再打开弹窗，避免闪现上一个账号的残留信息
+            document.getElementById('raisingDetailTitle').textContent = '起号详情';
+            document.getElementById('raisingDetailContent').innerHTML =
+                '<div style="padding:30px;color:var(--text-muted);text-align:center;">加载中…</div>';
+            document.getElementById('raisingDetailOverlay').classList.add('active');
             const res = await fetch(`/api/raising/${id}`);
-            if (!res.ok) { showToast('获取起号详情失败', 'error'); return; }
+            if (!res.ok) {
+                document.getElementById('raisingDetailContent').innerHTML =
+                    '<div style="padding:30px;color:var(--danger);text-align:center;">获取起号详情失败</div>';
+                showToast('获取起号详情失败', 'error');
+                return;
+            }
             const acc = await res.json();
             document.getElementById('raisingDetailTitle').textContent = '起号详情 · ' + (acc.account_name || '');
             const pct = (acc.progress_pct != null) ? acc.progress_pct :
@@ -1747,7 +1758,6 @@
                         <div class="raising-progress-fill ${full ? 'full' : ''}" style="width:${pct}%"></div>
                     </div>
                 </div>`;
-            document.getElementById('raisingDetailOverlay').classList.add('active');
         }
 
         async function openRaisingEditModal(id) {
