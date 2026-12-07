@@ -113,6 +113,16 @@ def init_db():
     except Exception:
         pass  # 列已存在
 
+    # 迁移：查询账号/密码（密文存储，配套 cred_crypto）
+    try:
+        cursor.execute("ALTER TABLE accounts ADD COLUMN query_account TEXT DEFAULT ''")
+    except Exception:
+        pass
+    try:
+        cursor.execute("ALTER TABLE accounts ADD COLUMN query_password TEXT DEFAULT ''")
+    except Exception:
+        pass
+
     # 创建索引
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_platform ON accounts(platform)")
     cursor.execute("CREATE INDEX IF NOT EXISTS idx_accounts_owner_type ON accounts(owner_type)")
@@ -611,6 +621,33 @@ def update_raising_account(account_id, data):
         f"在起号子界面修改: {data.get('account_name', '')}"
     )
     return True
+
+
+def save_query_credentials(account_id, account, password_enc):
+    """保存查询账号/密码（password_enc 为 cred_crypto.encrypt 后的密文）。"""
+    conn = get_db()
+    cur = conn.execute(
+        "UPDATE accounts SET query_account = ?, query_password = ?, "
+        "updated_at = datetime('now', 'localtime') WHERE id = ?",
+        (account or "", password_enc or "", account_id),
+    )
+    conn.commit()
+    ok = cur.rowcount > 0
+    conn.close()
+    return ok
+
+
+def get_query_credentials(account_id):
+    """读取查询账号/密码密文，返回 (account, password_enc)。"""
+    conn = get_db()
+    row = conn.execute(
+        "SELECT query_account, query_password FROM accounts WHERE id = ?",
+        (account_id,),
+    ).fetchone()
+    conn.close()
+    if not row:
+        return "", ""
+    return row[0] or "", row[1] or ""
 
 
 if __name__ == "__main__":

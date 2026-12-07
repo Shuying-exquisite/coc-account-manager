@@ -1716,7 +1716,10 @@
             return false;
         }
 
+        let detailCurrentId = null;
+
         async function openRaisingDetail(id) {
+            detailCurrentId = id;
             document.getElementById('raisingDetailTitle').textContent = '';
             document.getElementById('raisingDetailContent').innerHTML = `
                 <div style="display:flex; flex-direction:column; gap:24px; padding:24px 8px;">
@@ -1733,15 +1736,35 @@
                     </div>
                 </div>`;
             document.getElementById('raisingDetailOverlay').classList.add('active');
+            // 回填已保存的账号密码（加密存储，接口返回明文）
+            try {
+                const res = await fetch(`/api/coc-credentials/${id}`);
+                if (res.ok) {
+                    const c = await res.json();
+                    document.getElementById('detailQueryAccount').value = c.account || '';
+                    document.getElementById('detailQueryPassword').value = c.password || '';
+                }
+            } catch (e) {}
         }
 
-        function lockDetailPassword() {
+        async function lockDetailPassword() {
             const account = document.getElementById('detailQueryAccount').value.trim();
             const password = document.getElementById('detailQueryPassword').value;
             if (!account) { showToast('请先输入查询账号', 'error'); return; }
             if (!password) { showToast('请先输入查询账号密码', 'error'); return; }
-            // 锁定逻辑待定：目前先给反馈，等确认要做什么处理再接
-            showToast('账号密码已提交锁定（功能待接入）', 'success');
+            if (!detailCurrentId) { showToast('未获取到账号信息', 'error'); return; }
+            try {
+                const res = await fetch(`/api/coc-credentials/${detailCurrentId}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ account, password })
+                });
+                const d = await res.json();
+                if (res.ok) showToast('账号密码已锁定保存', 'success');
+                else showToast(d.error || '锁定失败', 'error');
+            } catch (e) {
+                showToast('锁定失败：' + e.message, 'error');
+            }
         }
 
         async function openRaisingEditModal(id) {

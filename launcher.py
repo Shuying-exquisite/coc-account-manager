@@ -936,6 +936,36 @@ def main():
         except Exception:
             return jsonify({'error': traceback.format_exc()}), 500
 
+    # --- 查询账号/密码（加密存储，供起号详情回填）---
+    try:
+        cred_mod = _load_module('cred_crypto', os.path.join(APPMODS_DIR, 'cred_crypto.pyc'))
+    except Exception:
+        cred_mod = _load_module('cred_crypto', os.path.join(APPMODS_DIR, 'cred_crypto.py'))
+
+    @app.route('/api/coc-credentials/<int:rid>', methods=['GET'])
+    def api_get_credentials(rid):
+        try:
+            acc, pwd_enc = db_mod.get_query_credentials(rid)
+            return jsonify({'account': acc, 'password': cred_mod.decrypt(pwd_enc)})
+        except Exception:
+            return jsonify({'error': traceback.format_exc()}), 500
+
+    @app.route('/api/coc-credentials/<int:rid>', methods=['POST'])
+    def api_save_credentials(rid):
+        data = request.get_json(silent=True) or {}
+        account = (data.get('account') or '').strip()
+        password = data.get('password') or ''
+        if not account or not password:
+            return jsonify({'error': '账号和密码都不能为空'}), 400
+        try:
+            pwd_enc = cred_mod.encrypt(password)
+            ok = db_mod.save_query_credentials(rid, account, pwd_enc)
+            if not ok:
+                return jsonify({'error': '账号不存在'}), 404
+            return jsonify({'ok': True})
+        except Exception:
+            return jsonify({'error': traceback.format_exc()}), 500
+
     @app.route('/api/export/dialog', methods=['GET'])
     def api_export_dialog():
         # 弹出系统“另存为”对话框，让用户自己选择 Excel 保存位置。
