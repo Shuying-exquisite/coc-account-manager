@@ -1717,46 +1717,10 @@
         }
 
         async function openRaisingDetail(id) {
-            // 先彻底置空内容再打开弹窗，避免闪现上一个账号的残留信息
+            // 详情内容待定：先提供一个空白界面，等确认要放什么再填充
             document.getElementById('raisingDetailTitle').textContent = '';
             document.getElementById('raisingDetailContent').innerHTML = '';
             document.getElementById('raisingDetailOverlay').classList.add('active');
-            const res = await fetch(`/api/raising/${id}`);
-            if (!res.ok) {
-                document.getElementById('raisingDetailContent').innerHTML =
-                    '<div style="padding:30px;color:var(--danger);text-align:center;">获取起号详情失败</div>';
-                showToast('获取起号详情失败', 'error');
-                return;
-            }
-            const acc = await res.json();
-            document.getElementById('raisingDetailTitle').textContent = '起号详情 · ' + (acc.account_name || '');
-            const pct = (acc.progress_pct != null) ? acc.progress_pct :
-                        (acc.target_th_level ? Math.min(100, Math.round((acc.town_hall_level || 0) / acc.target_th_level * 100)) : 0);
-            const gap = (acc.th_gap != null) ? acc.th_gap :
-                        (acc.target_th_level ? Math.max(0, acc.target_th_level - (acc.town_hall_level || 0)) : 0);
-            const full = pct >= 100;
-            const item = (k, v, mono) => `<div class="detail-item"><div class="k">${k}</div><div class="v ${mono ? 'mono' : ''}">${v || '-'}</div></div>`;
-            document.getElementById('raisingDetailContent').innerHTML = `
-                <div class="detail-grid">
-                    ${item('序号', acc.raising_seq === null || acc.raising_seq === undefined ? '' : acc.raising_seq)}
-                    ${item('起号设备', acc.device_number, true)}
-                    ${item('账号名称', acc.account_name)}
-                    ${item('账号归属', (acc.owner_type || '-') + ' / ' + (acc.platform || '-') + ' · ' + (acc.owner_name || ''))}
-                    ${item('绑定详情', acc.binding_detail)}
-                    ${item('账号ID', acc.account_id, true)}
-                    ${item('玩家标签', acc.player_tag, true)}
-                    ${item('最后登录', acc.last_login_date)}
-                </div>
-                <div style="margin-top:18px;">
-                    <div style="color:var(--text-secondary);font-size:13px;margin-bottom:8px;">
-                        大本营：<b style="color:var(--accent);">${acc.town_hall_level || 0}</b>
-                        → 目标 <b style="color:var(--warning);">${acc.target_th_level || '-'}</b>
-                        ${acc.target_th_level ? (full ? ' · <span style="color:var(--success);">✓ 已完成</span>' : ` · 还差 ${gap} 本`) : ''}
-                    </div>
-                    <div class="raising-progress-track" style="height:10px;">
-                        <div class="raising-progress-fill ${full ? 'full' : ''}" style="width:${pct}%"></div>
-                    </div>
-                </div>`;
         }
 
         async function openRaisingEditModal(id) {
