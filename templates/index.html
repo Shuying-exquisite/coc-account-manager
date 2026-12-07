@@ -932,12 +932,12 @@
 
     <!-- 起号详情（只读）模态框 -->
     <div class="modal-overlay" id="raisingDetailOverlay">
-        <div class="modal" style="width:720px; max-width:96%;">
+        <div class="modal" style="width:720px; max-width:96%; height:460px; display:flex; flex-direction:column;">
             <div class="modal-header">
                 <h2 id="raisingDetailTitle">起号详情</h2>
                 <button class="modal-close" onclick="document.getElementById('raisingDetailOverlay').classList.remove('active')">&times;</button>
             </div>
-            <div class="modal-body" style="display:block; padding:20px 24px;">
+            <div class="modal-body" style="display:block; padding:20px 24px; flex:1 1 auto; overflow-y:auto;">
                 <div id="raisingDetailContent"></div>
             </div>
             <div class="modal-footer">
