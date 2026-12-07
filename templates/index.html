@@ -734,6 +734,7 @@
                         <th>账号名称</th>
                         <th>绑定详情</th>
                         <th>账号ID</th>
+                        <th>玩家标签</th>
                         <th>大本营</th>
                         <th>最后登录</th>
                         <th>操作</th>
@@ -787,6 +788,10 @@
                 <div class="form-group">
                     <label>账号ID</label>
                     <input type="text" id="formAccountId" placeholder="QQ号或微信号">
+                </div>
+                <div class="form-group">
+                    <label>玩家标签</label>
+                    <input type="text" id="formPlayerTag" placeholder="例如：#2PPXXXXX" style="font-family:monospace;">
                 </div>
                 <div class="form-group">
                     <label>大本营等级</label>
@@ -1279,7 +1284,7 @@
 
             const tbody = document.getElementById('tableBody');
             if (accounts.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="9" class="empty-row">暂无数据，点击右上角"新增账户"添加</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" class="empty-row">暂无数据，点击右上角"新增账户"添加</td></tr>';
                 return;
             }
 
@@ -1311,6 +1316,7 @@
                         <td style="font-weight:600;">${acc.account_name || '-'}</td>
                         <td style="color:var(--text-secondary);">${acc.binding_detail || '-'}</td>
                         <td style="font-family:monospace;font-size:12px;">${acc.account_id || '-'}</td>
+                        <td style="font-family:monospace;font-size:12px;color:var(--info);">${acc.player_tag || '-'}</td>
                         <td><span class="th-badge ${thClass}">${acc.town_hall_level || 0}</span></td>
                         <td style="color:var(--text-muted);font-size:12px;">${acc.last_login_date || '-'}</td>
                         <td>${actionHtml}</td>
@@ -1353,6 +1359,7 @@
             document.getElementById('formAccountName').value = '';
             document.getElementById('formBindingDetail').value = '';
             document.getElementById('formAccountId').value = '';
+            document.getElementById('formPlayerTag').value = '';
             document.getElementById('formTHLevel').value = 0;
             document.getElementById('formTargetTH').value = '';
             document.getElementById('formDevice').value = '';
@@ -1378,6 +1385,7 @@
             document.getElementById('formAccountName').value = acc.account_name || '';
             document.getElementById('formBindingDetail').value = acc.binding_detail || '';
             document.getElementById('formAccountId').value = acc.account_id || '';
+            document.getElementById('formPlayerTag').value = acc.player_tag || '';
             document.getElementById('formTHLevel').value = acc.town_hall_level || 0;
             document.getElementById('formTargetTH').value = acc.target_th_level || '';
             document.getElementById('formDevice').value = acc.device_number || '';
@@ -1399,6 +1407,7 @@
                 account_name: document.getElementById('formAccountName').value,
                 binding_detail: document.getElementById('formBindingDetail').value,
                 account_id: document.getElementById('formAccountId').value,
+                player_tag: document.getElementById('formPlayerTag').value,
                 town_hall_level: parseInt(document.getElementById('formTHLevel').value) || 0,
                 target_th_level: document.getElementById('formTargetTH').value ? parseInt(document.getElementById('formTargetTH').value) : null,
                 device_number: document.getElementById('formDevice').value ? parseInt(document.getElementById('formDevice').value) : null,
