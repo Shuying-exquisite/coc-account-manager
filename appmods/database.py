@@ -39,6 +39,7 @@ def init_db():
             account_name TEXT DEFAULT '',
             binding_detail TEXT DEFAULT '',
             account_id TEXT DEFAULT '',
+            player_tag TEXT DEFAULT '',
             last_login_date TEXT,
             town_hall_level INTEGER DEFAULT 0,
             target_th_level INTEGER,
@@ -103,6 +104,12 @@ def init_db():
     # 迁移：老库补充 raising_seq 列（起号序号，人工可编辑、起号范围内唯一）
     try:
         cursor.execute("ALTER TABLE accounts ADD COLUMN raising_seq INTEGER")
+    except Exception:
+        pass  # 列已存在
+
+    # 迁移：老库补充 player_tag 列（部落冲突玩家标签）
+    try:
+        cursor.execute("ALTER TABLE accounts ADD COLUMN player_tag TEXT DEFAULT ''")
     except Exception:
         pass  # 列已存在
 
@@ -177,9 +184,9 @@ def add_account(data):
     cursor = conn.execute(
         """
         INSERT INTO accounts (owner_type, platform, owner_name, account_name,
-            binding_detail, account_id, last_login_date, town_hall_level,
+            binding_detail, account_id, player_tag, last_login_date, town_hall_level,
             target_th_level, device_number, notes)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
         (
             data.get("owner_type", "本人"),
@@ -188,6 +195,7 @@ def add_account(data):
             data.get("account_name", ""),
             data.get("binding_detail", ""),
             data.get("account_id", ""),
+            data.get("player_tag", ""),
             data.get("last_login_date"),
             data.get("town_hall_level", 0),
             data.get("target_th_level"),
@@ -209,7 +217,7 @@ def update_account(account_id, data):
     params = []
     for key in [
         "owner_type", "platform", "owner_name", "account_name", "binding_detail",
-        "account_id", "last_login_date", "town_hall_level", "target_th_level",
+        "account_id", "player_tag", "last_login_date", "town_hall_level", "target_th_level",
         "device_number", "notes",
     ]:
         if key in data:
@@ -573,7 +581,7 @@ def update_raising_account(account_id, data):
 
     # 允许在起号子界面修改的字段
     allowed_fields = [
-        "owner_name", "account_name", "binding_detail", "account_id",
+        "owner_name", "account_name", "binding_detail", "account_id", "player_tag",
         "town_hall_level", "target_th_level", "device_number", "last_login_date",
         "raising_seq",
     ]
