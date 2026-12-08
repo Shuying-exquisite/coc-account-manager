@@ -53,6 +53,7 @@ panel/devices.json
 panel/icons_cache/
 panel/upstream/*
 !panel/upstream/catalog_index.json
+!panel/upstream/catalog_cn.json
 
 # 打包产物
 *.zip
