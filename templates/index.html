@@ -560,6 +560,13 @@
                                       line-height: 10px; padding: 0 2px; border-radius: 4px;
                                       background: #a855f7; color: #fff; font-weight: 700;
                                       box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+        /* 倒计时已经结束、但缓存还没刷新：图标压暗，右上角打绿色对勾 */
+        .upg-chip.upg-finished { border-color: rgba(34,197,94,.8); background: rgba(34,197,94,.10); }
+        .upg-chip.upg-finished img { opacity: .42; filter: grayscale(.4); }
+        .upg-chip .upg-done-badge { position: absolute; right: -5px; top: -6px; width: 15px; height: 15px;
+                                    border-radius: 50%; background: #22c55e; color: #04230f;
+                                    font-size: 10px; line-height: 15px; text-align: center; font-weight: 900;
+                                    box-shadow: 0 1px 3px rgba(0,0,0,.45); }
         .upg-helpers { display: inline-flex; align-items: center; justify-content: center; gap: 3px;
                        height: 22px; padding: 0 7px; min-width: 72px; box-sizing: border-box;
                        border-radius: 11px; background: rgba(168,85,247,.12);
@@ -2253,12 +2260,16 @@
         function upgIconHtml(u) {
             const lvNum = parseInt(u.level, 10) || 0;
             const lv = lvNum > 0 ? lvNum : '';
+            // 倒计时已经结束、但上游缓存还没刷新：图标压暗 + 右上角绿色对勾
+            const finishTs = parseInt(u.finishAt, 10) || 0;
+            const finished = finishTs > 0 && Date.now() >= finishTs;
             // 悬停提示：名称 + 当前等级→目标等级 + 分类（正在升级，所以目标就是当前+1）
             const lvText = lvNum > 0 ? `${lvNum}→${lvNum + 1}` : '';
             let name = [u.name || '', lvText, (u.cat || '')].filter(Boolean).join(' ');
             // 剩余时间：按完工时间实时算，90 秒的重绘会把它一直更新
             const remain = upgRemainText(u.finishAt);
-            if (remain) name += ` · 剩 ${remain}`;
+            if (finished) name += ' · 倒计时已结束，等缓存刷新';
+            else if (remain) name += ` · 剩 ${remain}`;
             if (u.manual && u.finishAt) {
                 name += `（预计 ${trapFinishText(u.finishAt)} 完工）`;
             }
@@ -2267,16 +2278,19 @@
             const isBuilding = /建筑|陷阱/.test(u.cat || '');
             const src = `/panel/icon/${id}/${lv || 1}` + (isBuilding ? '' : '?m=1');
             const manualCls = u.manual ? ' upg-manual' : '';
+            const doneCls = finished ? ' upg-finished' : '';
             const manualTip = u.manual ? '（手动登记，点一下可修改）' : '';
             const helperTip = u.helper === 'apprentice' ? '（建筑工人学徒在加速）'
                              : u.helper === 'assistant' ? '（实验助手在加速）' : '';
             const helperBadge = u.helper
                 ? `<span class="upg-helper-badge">${u.helper === 'assistant' ? '助' : '徒'}</span>` : '';
-            return `<span class="upg-chip${manualCls}" title="${name}${helperTip}${manualTip}">
+            const doneBadge = finished ? '<span class="upg-done-badge">✓</span>' : '';
+            return `<span class="upg-chip${manualCls}${doneCls}" title="${name}${helperTip}${manualTip}">
                         <img src="${src}" alt="${u.name || ''}" loading="lazy"
                              onerror="this.style.opacity=.25">
                         ${lv ? `<span class="lv">${lv}</span>` : ''}
                         ${helperBadge}
+                        ${doneBadge}
                     </span>`;
         }
 
@@ -2491,19 +2505,21 @@
             }, 10000);
         }
 
-        // 手动陷阱到了完工时间就自动重绘一次，把它从「升级中」摘掉
+        // 任何一个升级/陷阱到点都重绘一次：到点的图标要立刻换成绿色对勾，不用等 90 秒轮询
         let trapExpireTimer = null;
         function scheduleTrapExpiry(rows) {
             if (trapExpireTimer) { clearTimeout(trapExpireTimer); trapExpireTimer = null; }
             if (!rows) return;
+            const now = Date.now();
             let next = 0;
             Object.keys(rows).forEach(rid => {
                 (rows[rid].ups || []).forEach(u => {
-                    if (u.manual && u.finishAt && (!next || u.finishAt < next)) next = u.finishAt;
+                    const ts = parseInt(u.finishAt, 10) || 0;
+                    if (ts > now && (!next || ts < next)) next = ts;
                 });
             });
             if (!next) return;
-            const delay = Math.max(15000, Math.min(next - Date.now() + 1500, 30 * 60 * 1000));
+            const delay = Math.max(5000, Math.min(next - now + 1200, 30 * 60 * 1000));
             trapExpireTimer = setTimeout(() => { decorateRaisingUpgrades(); }, delay);
         }
 
