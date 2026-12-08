@@ -4,6 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>部落冲突账户数据管理系统</title>
+    <script>
+        // 首屏先定主题，避免白屏/黑屏闪一下：用户选过就按用户的，否则跟系统
+        (function () {
+            var t = null;
+            try { t = localStorage.getItem('coc_theme'); } catch (e) {}
+            if (t !== 'light' && t !== 'dark') {
+                t = (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) ? 'light' : 'dark';
+            }
+            document.documentElement.setAttribute('data-theme', t);
+        })();
+    </script>
     <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAYAAACqaXHeAAAmtklEQVR42pW7aaxl13Xn91t773POnd/8Xs2sgVXFKg5FioNIUaJMiZIHSW7Dlu2WHXecttHoTI0ADaO/OACRIEGQBAH8wUHnQ3fHSQx3twOnHUmeJNGSm6Y4Fceax1dvqFf1xvvudKY95MO5r8g2MjgXOLh4033nrL2G//qv/5JfiOYDf+Olkb/5LSQIIAiCUgoAhUXwAITgEVFoLNp7nIoookCMpUgz2gc7PP3Tj9I6FKg1ExqtNlG7RumEUT/Q3x4x3BgxWNph+coqm6s9hr0UhyVWNepJA60iCmfx4lFeIQgehUMIKLSr7scJWAl4AYJ58AwhhPGzBBAHgOFv+xKPBBmbYO/lEaoPVSKIgAoatKDF01ARu0XJzOMH+K3/9lc5fnoXv3MXJQKRJzRyUBpRDTBTIHXIYza6Qncr5u7NIR++e5PLP/6YjTubjHb7NE1EEitUMASvxw/qELEgAQL/v17yf+sBoj75hfG7Cb6yHIJSMv6ZR4//o8ieh1TfF2VxaLZqJb/9z/9Tnn5FGFz8Q8xwCAFKUxASi4oTrFcoHaNrNcooJkoWqMWH0fWjYBbwu4YP31zkh995l3df+5DtxXs0pUYStwlonC+BAoIGkcoD+Nt5gHwzXvh/N4AIQiB6YADQD0LAocYhgFRGUUGhQ0BMyUY+4pu//S2++VvPMbr+e8SDLUzpsBIojUfXBN1IIDIQR0g9gkjjbR03ErJsSFCCSeZpTZ2C6GE2bhne/tOP+Ys//BOufbCIZAnT9TZiRzgivOjKAKEKhf9PA/zingE+ZQalFITq9KuTDSQSUMEjAWTsAUo+MYDaM4AXIiV08y4nXnmGf/Iv/zNk+F2K5R+R2ByxGivgokDcqSO1GOpR9Z60IJoGNQOqBnaLfLCM63VxWYmoKeLZs8RTj2M3O/z4z6/yJ//8z7n+4yvowhElbayvDOAAhwevADUO2D0DeJDqvvWTqvWqBjRgRNAiIKACGIQIIQ7VR0QCkdLEaGIUERChMChM0NW7CF4F/FTEf/Q7/4jpY6vkqz+glqeo4AkEfATUNLoRoWoKoggxdTCTeD2PNzME1SJIjShpENVrxLHBuxHpzm2yzY+I5T7HnjvIyz/3AkfOnGDl3hari6sYBG0idIjQPqAJKAQN6BDQVKlCgiBB0OdU61UZe7CSKoa1EpSCSBSxVA+uFWitiEShfECHgCGgRdBUhlMIsRK2igEv/+bP8tJvnCNb/S7RaBXtA/iAlwCxRjVidM1AYpC4BlET9CRe70P0JEHqhGBQBER5JE6IanXqiSKRnDLfIFu/iiruc/TcIX7i51+ks3+GmzeX2Vkf0NQGLfZTeSlACAgBEXng8Pqcbr8qIuxdCBgdMOMSEQmIVDehBfSDUPAYHaqvJaAFjBZyV9I8McN/8N//JiZ+i3LrI2o2J+AhgPUeSSJ0Pa5i3kQQ1cG0CGoKYR9KTYAkVYINJYGiOjYCaF0ZI4mIpMBlGwy2r+DVGudeOssLX3qBbr/Plcs3SNCIikA0IQRCeJDYGFd1jNL/bsKDgBGHxqMRjKhxgvAopHIxVRlFq4D65DMRFdhSBf/ef/KLTJ+yDJcuEEtKEKqMrAJBFGKqK2jBi6DEICpGpA6qAdSo7lYhKCRoCAoviqA03iiU10i7RtQI6DTDDu6we32F1tQJfut3vsKpJw/ze//1HxH6gXrcrg5YVXb0yF7Opsp2BESo3Fmkcvk9t1ehinURIhGMCIaAEcYxT3UpKLKUh59/nOe++Ry++zZx0UPhsToQlCII44evsn0QCEpAxwSpg6mDMgQ83he4UBBCBt5CcKjgxrCnRIyHKOATUK2E2kyb5nSC71+hf+eP+LlfmuQf/87fJZkLlGWBUroKcSV8GuepSByxOOJgqQVLXQIGRSQGjUJ7qXJBUMShyguRNkTKYCQhCjXqPiZ2dcpGk5/+D3+OaLaP3b6FciPQDmKPRAFdi4mSOlonBG8Qb1A+wlMnqEm8tEGVEPqosIX2m4jfhTCoLoaIFGgAKQk4VNAoLwTn0ATacY16PmLz4+/x+WcCv/Vf/Rp0At4XGBReCV7Jnm+hjAQiPrkSIB57ghHQhHEuCMQItQBJEGoINVHURWhqyNyIJ77xHGe/cRrbf5/ge1hn8VEN1WihmzHSTJBWDd/Q+MQgcQNlmigVoQTEFwSGIOso7iFhE3wffI9guwTXJ/gRIeSVdziHOA82IKVFrMflJZJ7Ws6x+f5f8syzml/9hy+Rlj1QHoWvKsH4UpFotNIYpdGiqnKIJ8aTEIglEEtVGWIRGgHq3hMHh1YeYzxWMsKM5yv/4KsQ3SEMLqPcDrE2CHWsVXhUVR4jT2gKvhXh6w1CvYkYDX4IbgNhC8ImwW+B3yX4Hs71sS7F+gIfMjwjgvcE58B6cA58wHmPzQp8mhM7ISkCGxe+w9e+so/T5w4yKocYQAX3SQjocVxHqqrnKgS098QBYhQJQkQgVoqaVsQIsVH4RLFrCvIpw1ac8eTPv8jCc/uwu5fwwxX0aID0LOXaCLdZokaCkhpKojHS1FiVEFRjnPgU1vYps1WEFJwFm0EYguRoI+ChKHK8y1HBozwE68F5sB7JCkgLtA2QFWgfKLtbRGqLA8cbBGchqAoZjKuekTDOtUrQSpCgiPAoCZVhxuAGVYWzVkIWeYq24avf+ir7j8ywfO8mx758BuQG5fA2Os/xXc3Sx9ss3ulR2EBnImLfQ1PMnGjTPFwjmlM4Y/A+gdBEmRhtMsrRGsVoRLTXW0iMYBE0w0GPpGHQSqEsCAqCBxcIpUUGOSazhDxQFpAWHu8UO/dTNpZ2SdB4LQRfGRPARKgx1heMEiSAwTyo+Tp4DIISi1YBLYaszHj6S1/k+NlJSrvF1JzHNLZgcBe7s4QaxFw/n3FjZYr9Z75Ap91ktL7O9Ss3uXV9neOnJzl41hAdy2BqumqpfA2l60S1QNlfwmbrRIkGE6N0je1uSjb0TE5NU7o+OliwJcEGpBRC6glpgMJgbfXgPsuJWx2W7gxYud0niWJccKgAiB4bQFQFZAAdHEp4cOpK9rBABXQiHShcwfyhBc49/Qj3ly8RJ57abJ25BY/fuULTlawswXp2hC/+5j+kc2gSil1Y38V2d+ku3eLGxTe5d3OR4+cyZs9p1EEL0QhPTBBPktQILsalXaRWR4U22+sFC7Nz4EvESxX31kHhCZmnLDxSeELh8baKIG8VSTLD7Zu79LYyZhsdcu/RKDxjPiBSqoKavkJ3egx9qyLIJ3DXKyKl6NoBZ545S6MVEe8arA4snJpHyxLFcBUZxty9K5z9xq/TOXkct30HRl1C2ScYT3vfPh5rvMKNix/x4Q9vcPTuiKlzTWYfO0hIDEE5CA6JNFo1cVlJd3WL4Sa0H54DdwsjDrwnBHDOURYFNssxpUMKj0091mqs0Wg/zeX3LzBhGoivDjqM+wEAY1SFkTUeoxVaAjEKQwV5zbgMajTKOmqtGnNnD+MkoyhT6tM1mvM9Br1rtHTCrdXA/JmfYu7sCxS91Yqz0RHOxLjRgGF/SH9nhE/2sT3cYu21JQ6ujji+Zjn23AFCq4dTJVoCITi06XD3wiaqqcD1sGmOd0WFVLVCa101U1FAqRycRTmP86DqTXr9Jvduj2hLA+sdTleN3l6HaPCuIjZ0VQlU8Bhfxb2WqkuMRIiCwTlHa7pN58g0WbaGNIW5Ewmo64QwIE1n2GSeJ5//OwSrMMoQVAzGESVC5kvW+hH148+z/7MPsfCFjI9ff41Lb36bXr/LcHvI0SfbNBcEKxlaCQwLtm72ePil46AtKgjBBhwOrQJIRdEpJTjnMAESZegXOe2FST56Y4u0a+h4wWtQKDSC3/OAeIwMY4QoBLQLRGiUKDQKo6o8IJFQFpbJ6Wkmp6fYXlxi4eR+Ogf79HvXSFqzrN3tsHDsZeLmPD5LQTmCDigfUM0a90c58098gX1PvEKoGm26Zprf/z/+lLt3MwY7BevLKeeen2XmQAOiJrfO77K55nnx4AR2ZwXtHREG6x22cLheiQwctl/gcwhiEA1Jq0FhZrh68RbGBojGvEWoyI89HsMYpVChqvXGe6IARhQqfCoZ4kFVpbDRaqLiiGhqhpnHIoryMkY8Wk+yud3kqXOfwZUpSmX4YEEJZWlxeYGtJbTn9wFVlgoq53/91/+axW7O3NQc59+5zspawvWbm5w4PkUkHd744TJPPn0IlQ6xwy7a1MGYyhPygB56Qt8SDT2uFKxXFGVJZ99hlkdtlq6t00waWPEoJ6igCHiksgTGq3Eb7B06CEZBhK2yvwKDQ0LAe4OJDbquKRJN45EjSHKRdH2J9uQcq4sD4uYTqFYb7/pVcxUioAk4rHcc2refkG6T3r+OjhMwml/++hd5en8b7t5m5+4kJ556lDzdobezy0xziqefPc76yvusvd9ncn8L3dRIFBAdQS6E3KK9qfgMD1IGikIjZYOdJctwo2BKd3ClQ4sQ9ljLcUNk6mgkhHGpCyitcc6OfUWhtCbSgjaGIoNRWdKYn8DFt8gGl4jUCKUXWL21y+GzJ0AM+BHBW/J+F+9SjLLEiSCigAEqC4x6jjJP2c+I1ol5Zl46y/SBWYhqMEgpdzcJaZe02+WP/2XK//J753nyyTnaHUerpYibMTiHspaaEuo6IVYQKZCoYJSW3Hz3BnUMBqgpQyka8WEPA1UGGA1HOBwmURitMDqgkriqCMEjwaG9Jcl3scMRSW4psy6Zex8Z3mCiE5OPLMVggsmpWSBFQonoAaZ+nyK7TxFGeK8ohxGRr2FCm5g2xgWSdsTU/CxxZ5oQAsXyIll3QGTAuyFWW774C1/nD/7H+/yb79xmYlbTaSYYn1YVy0DNQD3R1CciFmbq7J9rs29ijt0796n7BKWqPKcDhPAJFwBgJj97msZkm5kDC3TmZ5ienaE9M02SJBRlQZqN6O/2yNbW2bl2k6ubNzh1+wMeOr3GyPaR2n62b48w6hi1eoPgNhC9RlFcI/i7IDsoX2BUhDaaUV8o/TxuNIHLG7QXDuFSRzkc4bo7RGWKAL2tETJKiY3h0MlTzJ19nDuuw5WtAUuXbvLUqcNMhow47zLVrMJyq+fY2hmwtePQ2jPazYlEVaU4VO6/VwX2GGLzzN//GTozkzSnp5F6jXqnSVJLCAp0UkPHGtEGqMNwwNlLr1GvXcJ37xEZA7rD4P4uSX0SrVN8eoksfRfrrpPEjiTS6CSGEoKyGB3hQ0Gu+2TFBI1yH8Uow2c9yHcQE9Oc7NBqTdK7vEO6vINWCSfOPslFu8DGpWVW1kp+6Wd/nVce3se/+Z3/gkSGTOgIXWswCkNs2eTHP7jK1k6XOG7j7R7wqRisivuUcQjsLJIXMf1+i1p7ApdOULbqmFqMLhIk0giKREUELRz53GHKO28wWt2iPW0gDXTXNEefOIFPL5B3/y1BLVKrKyLTAh1BFEOSIKKI0hzbWyWJ1+gVDX78J9dwvTqPP3qGpK7wkpMXOcYYQpkjNqV3+wJHDz/LTLPDgdOP8sVv/DxfeuVZnjk9z3vf+wPC9Q/pTNVpz8zSdQ2yHc/m5SEUdXwID6ZZ8sn44pMQCDZDW5AiRWcalWqIswpd+RrKalCCs4FCO+L+XfLuJaKmQrU6DG4XBD/JzIKmGLxHpG+jTIpyTShKUOByj0qAZAJpNjBxgqoPORB5omyLt767yus/vMmTTzzL9NQE5aDPIM/xaUkSa/LBgMRv8es/+ShrZZODJ59g3/5Z3M4KZ44fIKgd2hMxE/uP07t6g9FWj2zdU5MGNhSEEBCtEV9VPCUKNeaFjSXDIHivCM4QsgifgBWDCjkWAaWwRmjOxEi2hrg+uhmDj1lbyThw5AlUuA7lbbRJkaCgEFyaE3KPsjF5ZolaQ1RHoaZAJmoElbH/+SY/e/xxLv7wLjduvM7RmbNMTU6hvadMRwxCwMUal27j735MxyX4fI2Nm238+jKHE0c4Mo0YhUra7KxnZNtDhJzIaQLVqEz9P8wGTelyYq8gVEZwTqGzCCixvoREYZoJzYlJiq1F4t4i2glJs0Ox22aYOY482sGmf434IdAAK/jdQL4ds7KkuXmjx9LtdZTxnD43yyPPzTFzoo5qxrg4RR/IefznZ9h+P+X6jy6wvtNhZu4YtdYMKooQF7h7Z4OZBRDx+P4WhWlAb5u6FOjZaZL2JNfvbKNKjwxTYISmjQ4aL5+aDVSc8INmSP+9l06/GmlDYjSxERJTTX+wBYGUZFrTmDGQ9njzX/0+tWGXRqeN0y0uXhAmZ04xu9AjpDcwMYhp4bqBYilw9Y2IP/3uNn/2+g67HGZ7d4EffH+Zyx9vMNtoc6CToCIIpgDdpTFr2Dc3ydawz93dIbtl4MrNZd5/+yOUz2jVa4y6O+AssxNTRInCUtKcnaV14mHu3V2C9QHr19bRhSCqjg+GCsuO5woi1Uw7hHG3az3KhYpbsxasI9gRnpxQ95iGQXzJle/8Oetv32RNEk597ikacwmjUYvPPHOEfPQ9lBRooyArSVccl98XfvRmn75e4Ff/0dd55pWvMTkxy3/z6m/j/IB/8a8+5tblLX7ma0doHKwR6hXLa2ZHnHu+Rf9+zmjzBo8sGPyzHYbDgjK/RaQ7jPoDVm+mTHRaNGZqSF3ho5yyHNDf6WFTqvgfP3SoxsQgn5ChD0JAA6GwhEgjscEVBS5YAjnSUMSiufdX57n+lx8j2SQf3e5y6IVjPPH4OYZlQZD7EDbRCQRtkIGluxr46KpnaZjw2a88z9d/5Rdh3yEoS/7Bf/6POXD6DOf/5Lv87qv/hOuL1/n6Vw/zyBMTEO9A6gijIa0EJuYgeAv1FFQD8TWKzJGnEWnPUuQ9yjLQrM3T722R7uyS7qRIUU2EgkAQIcinpkJ/cxL+658/+aoWMEowSmHEY6wl2ALthfuXFjn/nddJtxWra5ZMGnz9136Z+twEupmi/E1wt1BGoVSD/g3H5Xc87y1GvHF1i16ecenKbdZWtkjihIdOPgyx0GrXOPP405w4+wJvvnmNjz9YpsEcTZklFIIrC5x11Y0HR3AFzg4QPcTEGXG7RlSvURQBnbTZ6vZZ/uAW9y6sYbIIFTSOGIfgQ8ATHhjEIbi9KhCsJ5iAdxZbllgdIQZ00KR3R7zz2lv01keUIWJjp+D4uf3Mz02QFSXRxBCX3q9mhVGC73ru3hBW7s1wZXGV7sCys235g9/7DguHL6Jqv8+zLz7Fr/zGN5mZm+Txn/gyfjRk/4nT/LP/4b/jX/zhdQ7N3OPIvphHjk1waE6RmJQsG6BVjhIgaKzkFL5EwixxNM9wp8vG8n3KjRLXd8RK4zx4qUjTMBZLBKhmgp/yBv0rzx9/VQmIUlVHpQTxFl+UBBcY9gZ0e7vEzQZz+1o89tmzHDzzEGiFTu5Sjj4mokDVmoyuZ1x+W7i02uaNi4vs23eYrf4IpzSzMzPcur3I1k6Pf/q7/zMXLt7k0OFDHDx4iEajxtmnnuDZl17CJhN89y8u84MfLNLrlTRaLSY6bZTP0C6gbAxo6oUnjAZ4Ija2M/prm2Q3CgYrBdo0KNF4CdXph0ob4ELAjz1gTyugv/XcQ6+KCFpXw0O8I9icsswp0xxb5CRxzMz8HLNzcxw6eYzGvmlUo8RxA7F3MXENkZhbb2xyb22WNy9tsTkqiOoNtne7PHRoP7ub60y2m+xsbJCPRty+tcgPf/Q6Yj21RHHssbN0ptocP3OK6YWDHHjoJFcXd/iz718lH8Fkp009FkQVhFCinGcwSnE65tr1ZRJbY+3CFkXPgzLVIEaqke5eCHjGISCC21O7/PIzh19VSkAC3jsCDl/m+LLAlSVaNJ1Wh3qzgY4M7dlZ2gdnUM0dXHGNEHaJGtOkazm33im4tznNGxeW0Y0m6/0+E5MtZps1kjInDo7hbpdWomjUEnwJP/z+a3zn239G9/4qR48eodmZ5NjJ4zz6zFMcPnmKK7eWufTBXfrdjCOHpoh0jlZQlJZBWjLIPYWLGN5z3L28jbYJQfQDA7gwlsYID4zgxuAIAf0LT+5/tcLHAectzlnE5XhrCc6jQiWMEF1NVpszs0wcmcHXlslH1zCxxcQtepcy7lwwfHjDcfV+l9bUDNfWNzhycJbpWDMTabpb68S6Eld4a8nyAkKg1yv4y7cu8levvcZos0c+GDE11Wbh0CwnHz3NzWv3uH1tmclaxMJkHe8su4OC4dCRWU1kptm4kbN5e5eaquHRYzcXnA8VC6zGyTAIhQhWqnygf+7s3KsQkOAJOMR7grU463DOQRCUVoipFIGNqQ4ThzsU6ho2X6FWNyjq3H59h7x3mHeu3iePE+5tblNLDJ89d4YpHMO7q4Q8JwZiPhm/RwIBQUTTVnUWL1zl9/+3/5M7S0s8/uQTTM1Os7q6wYdvX8AOhhyca6PEMkpLijwiiiYohnUuv7WOHlWCHS8KB1jv8FDFvQJLJTtwYyUZgP47j8xWSRBPcJbgPb4EwRDEVO2T1qATcmdpzBqmjgrWXSU2KVG9Q7mhuHW+pJdNMzCB+kSbDy8v862ffJ5XHjvDytvvoHZ3ma1HtE1EzQWaSmgRaEeGGMVEo0k9rrF+bwPVnuTK2hZ/+v2/5u7SOuffu8TW2n2MNkS1krlONccYpILxC1x+f5O1632Ma5DbgNMaDPhgceJxSlEqwQZBvMZR5QQJYGxpMaZSbikdCMHjg0aHaoRQBl+xuz4QJzWiZsBGa4T+NqZVA9Nk7eoKiTlItxzxuS8/x/r6Lt3bS/zsV15k4+OrxL0uc42IuNagDIrtckSBp28CZaSJRBhFinsb60y02mTtNkv37rGyvsX9xWUMEU8cnCHYPv2epbQGpRQ5Gh01mTzc4qmZR+lu52zd26K3eh/JSmITVYOQAG4sU6kwAFWTJ2CshSK3eKdQOqA11DQ4pTCiiYzBRBptPMlUxMKpCVx6ASMWVZsm9ISNGz3y/ATTC21eePkFets9WnmOy/uc//HbzCQx87FQOktaeJJEMwQSEYZ4QqTwZcp0EtGcn+PN1bsUtmSiZohrMWFYMjvRwm5vMNWZoN1M2OztkoeEUWbJay3QQrNV4/DZxyh6p1m6vMzNi7dQ1hPFEQQIBKwEnBJ8UATnMc5BWXisdSgTKia4JiRjgaEbixAcOUfPHiFu9/EbmzBpQDS9pR4bd4UzT5xGOaifOMZu9iG1jrB9d4Pbt+/xpWMHaOablAgmgsJW8rUk1pjCE4LCiqXe7jAKMMwzGlFELU7Y3O5zdLrN/vlpFu9f5bGz03QaDjM9w0PTp8nSabpbno2VFe7fucKgu0R7+iAnX3qUubNHee/H77G+tEnDNAha4WxgLJbDeTC2dHgP2oxF0loYjTKCt5QhwmiBwjJ1sMX0fElx9yKx8gTdhDRw44NlNndiDp0+we23P6DoDmkcPMiZzz7FH/3ut9keQalj6q06M40GRBH9tGSn36efp0jNQCFYB5kWdrIMJTDRaqGcxWp47plTdHc3OPhQzMlHJ+neWCGZO8SVy4tsrN0moU3v/hrKe4zRDPvr9NIdJvft5yf+7le4+PZNPnr9XaIQIcbgfSWyDgqMaI8LHu8EVAwOCltWcaKEepLgnOexgzHlYJFytINqJRha5LcsyxcztnoRul2jnmjO/+BHvPDv/xqNqEGv8W02guedpTUmTy6w76FpDj80h4trDMuID9/5kHt31khHKQ3l8ZHHjnKOdjqgYNAb8B9/65f4zb//C/yz/+m/5EtfeZmJxw5z58YWux9v8tH5GwwHnonGNLGJiWoG5wMmVALP3toaw+6As08/zOz+Wf7tX7xBf6MHpkYpGucd+mdOTr2qlELG8zWlFM45ClsSfAAliPKceqyDZgc3yKmZBiEV7n28xcV3e0Qyw+PnTrFw+iQfvvsBh6cXqB06yNGHj5LqjLffv8at5R3qUzO0JydI0yHJdIuDjz1CktSo12uMfMGmTSkbTUxN8G7IT7z4Wb72xZf46MevMTmzzssvH2Ppw8ssXt1h5c6Q/k5Ks94EDyZOxqpYVc0ffNXvB2vZ3t6gNdnk5NmTDLOc1c1NQmzYd+wQ+munpl9VxlRT1jFjGpwnzwqcr7oxbeDwwwmGASZzRKNAtj5iZank8kcDHjl2ggMHZqgf24/RivN//n32dyaYP3OSz3/9qzz6zBNcvrfBX757ib8+f5XNbpe1zXusbK0TxwkHHjrOkccf416RM3vsBKfPnWTf/ALzk1PcvHSeG+99n5e/3KSjd/nwtcvsbCUsL+9ig0GbCvkpE1US3/GwlD01qAsIjl5/CyeOI6dP8PBjp3j8M2c4cfow+qcfnnq10s8pBPAhVMy5aPKiqBYh8MwvaCLVJ6RDxBqyYZ2PLg3Z2fQ8dfY4rck21g7Yd+4M95aW+dH//sccWthPa36G/fun+MJPv8znvvGTZLU2r1+6xse31rl1fYM7i3e5vdFj0Jjk3VurHDx+lOdefIrFm8u898Z5yDY594jmJ185xO3L19lYMazdg9w2OHT4BN1eH2UUOtJoJZV8Ru8pQ8P4ED2iFYWzhJqmM12j11tja2MJ/eWj7Vd9GCsoQyAEQYtBROFsSWlLggfvChqRpixKesOY9y+MuHZzwIED+zAKVPBoLOmoy5kvfh6ta3zw7e/Tv3qVtWtXmGg3eejFZ/ncT73EvuOHePT5Z0mm5rh5d5c3Ly3zFx9c48pal/ZEyjPPneT8m29jypK5dsrPfOMgkzX46J1VNnc73L6zS7Mzz/z+g2xubxIEVKQIPqBQ1YO7ynutOKwTfKnRJkGiwL2VJbLdPloCpgwaxmJDoypRuaWSyugookhLrNcsLzl6u8JolJIOB0xMHmJ+YQJnCza63Yp1EU+jP2R1bZtHn36WM585w60LF7h9/Rab3/suEx+9Ry8tOXb6LF/6jV+EvwdrH1/m2rXb3F3f5vKlj2gnjrqPeezIMRa71zkwNeLhY1Pc/OgK/d0Om13D0AtJOeTe+hKtdgORQFKLSZI2xiRESuGsI88yhmkXEYdGcEVKf20X6wI+aMrSYUoXKkW2B1G+Yk0VlUTFaJRSlKVFxNDbjej3O5jI0GrNs7Oxhs1SXKLRvT5aaw7aDnE64uIf/xFmfo4Dxx7mzE99CZsWLK+skXc3ufX2X7H6/ruYxgROR3zm+c/x/Gce5c4jh2lFiivvXWC03YVsjWfO7ocy5c5ij/5gjrsrXUzd4FzG5uZ9Op0OjUaDJE5oRTXipImqRUwvzGNqCUu3rnHn1g2C8fgioyzLiv4cq6WN9x47lpBXq0eh0uiosZramOqPbI61Dmc1BOh2u+RFgXcBSkucFfSGKU4K5qfbHGxPsrO6zvvvfUgOLBw8zOFjJ/j8E4/ilWF3s8/NKzdZWVnle1evUgRhY3uLiYkWiTTxRYHWGWfPtrlzdY3udsz99YLSeppxUt28icjzavCRpSNSP0CJITeBxfvLPPnZZzhy/BijwYil5SW0rk693OsQqdSwOOdQe2yphGoQYi1GVwlFeUcI4+lQUSWV+rBGQJOWJbFXJNqTlB6cYmmry85Oj4lmgwMHFxiOMoYra7x38QaohPbCAu39CyzMNTh6+El2e0OG/YzTsxP0s5zFrR3efe8SX35+jjgSVm7tsrsVs7GdEtca4Cu1+t52i1IKbQwojQe01vg85eO33kJ0zMz0PKJjBqOUQNXviBKU1hg/3gVywRNsRRqoSEA0pXPjJSlNWYD3Du9LnHUM+jlJXZOmJVYLkdZERUEYQhxphhGMtnfx4khURKc5gak12R1krG9scWd5leEwJbcBKxqJEtLCsd4bcX5xyGRkefHcKbZWNtndCIxGhtwW1GoacRqJ3APsEiqdFx4PAs7bqu/IRxQ+Yn7fEZJGi/WtHeIkGYf8XjdoK7mAI1QrJKKInUAI7AEkQRDtsKWjtI6AZrefMqEaKElI0yEynruUtkaUGLLIEGmNUpB5R2+0S9BC7myVtRODpgGpZ5QWbG5u08sctzYKNnqBl79Qp6UtN27uspE2We+XBFUl7OAEScaLEJWQj0rnRqUcRaFCBehqccLC3Dw7m1usLC8joWKEFAGtNSaM5RKWanDoxzJUxKG0f7AkKRIIOJwf7zKEwM52l1YrwQdDt5dRlJ7cWhr1mFpSRyuHUQqtFU4CFB7nLM458tLRG2YMM0jzQFoEBlkgKxRHZhyHJwwby7ssrznWe5qdUUotao9P2uK8RnuDH+/+OA/+U8tQzgW8D9g0Y2V5hc3NzfHeh6/CXGuCSBUCVVyMSUKvKIEgHu3HHiAyVpbKJ1uiKErn2e2l1JIa3sNgGMjzEYN6RqtZWd+MUeaeKMl7wXuhKEN1FZ5RailKz3BoiQkcaClMCbeXdrm3I2xvpwRfre0gJUEJ3gec85XIczzx9Z/iu50LeCekRcZbb71VyX4A5z1KCwSP99UGDMF5vKs+yOLHW6AeHzyiFEZVJUNrhdIK731lSG0onaMclmhdI/iAzVLSsqTf71GvVdteSa1GHBkCrlqaLEtyWzDIcwYjS+k0o6K6/VaiaNciBplmKysYuAbD4RBtIgJlVaKlImu891hb4p3HGT9e6KwGAM5V/F8IFTz28okqJATABwIe453H+zAWEnyyYBiUh6DAexyqEk356vTHv0VQCud8BZmdx5gaWjSEEqOFcpTDMEfUsBImfOoGvHLYEHAY0sLTG1qiRFMUjkGpWRkEnE8o88AoczTq4IPD+wCSVA+FqxSfKhBKP1Z/qrEBHEHAugoOy6cM8O8KJHyo3OtTI2PnA3iFMlXs++BQoTp5V3hEqomrtZVmV2tDGQJ5mSNiEaWr8NnbRHN+TLlT3cze5paJKa1nmJYYU+0dqVjoDS1aB/CWbDCsRtze4F2oqC3Cg9FWxfNIRepKhWS99+O8pcY5p5LV7h2uoCpGyI9xwKenpdVBjXWUXsY8oUO8QoJCiyH4auGh2h8UggKnPR7/gHsrXcCWBYHxtGl8gSH4QEBRFkJROqJIEWl5sLilvCbtWVyZYSRQ5WEhOIMLFWK1QQjBVqVQKu91ykKokp/WuqLfvcN7/4k0Zrw+58Z7hH/r7XHvKncTpQifFtqFvXVbjXj3wM1FBBNF1Ql48K4CWVW5HCchgSjSaF2F1h4+895jffnAU3zw47wjKKkSabX7W63GyhgQhSCVccMesmX8d3489qvgXgjjkBfh/wIXY79u1qxfJAAAAABJRU5ErkJggg==">
     <style>
         :root {
@@ -26,6 +37,135 @@
             --radius: 10px;
             --th-shadow: 0 2px 8px rgba(0,0,0,0.3);
         }
+
+        /* ==================== 白天主题（纸感中性色，金色只做点缀） ==================== */
+        :root[data-theme="light"] {
+            --bg-primary: #f4f5f7;
+            --bg-secondary: #ffffff;
+            --bg-card: #ffffff;
+            --bg-hover: #eceff3;
+            --text-primary: #2b3240;
+            --text-secondary: #55606f;
+            --text-muted: #8a93a2;
+            --accent: #b07d0e;
+            --accent-dark: #8f6509;
+            --accent-glow: rgba(176,125,14,0.14);
+            --border: #e3e7ee;
+            --border-light: #d6dce6;
+            --th-shadow: 0 1px 4px rgba(35,48,74,0.07);
+            --gold-soft: #f3c85b;
+        }
+        :root[data-theme="light"] body {
+            background: linear-gradient(180deg, #f7f8fa 0px, #f2f4f7 320px, #f4f5f7 100%);
+        }
+        /* 导航：白底细线，去掉整块金色描边 */
+        :root[data-theme="light"] .navbar {
+            background: rgba(255,255,255,0.94);
+            border-bottom: 1px solid var(--border);
+            box-shadow: 0 1px 10px rgba(35,48,74,0.06);
+            backdrop-filter: saturate(160%) blur(6px);
+        }
+        :root[data-theme="light"] .navbar-brand { color: var(--text-primary); }
+        :root[data-theme="light"] .navbar-brand .logo {
+            background: linear-gradient(135deg, #f7d06a, #e9b53a);
+            box-shadow: 0 2px 8px rgba(233,181,58,0.32);
+        }
+        /* 按钮：平时白底描边，只有主操作才用金色 */
+        :root[data-theme="light"] .nav-btn {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+        :root[data-theme="light"] .nav-btn:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+            border-color: var(--border-light);
+        }
+        :root[data-theme="light"] .nav-btn.primary {
+            background: linear-gradient(180deg, #f7cf6b, #eeb83c);
+            border-color: #e2ab28;
+            color: #3a2f0e;
+            font-weight: 700;
+            box-shadow: 0 1px 4px rgba(226,171,40,0.35);
+        }
+        :root[data-theme="light"] .nav-btn.primary:hover {
+            background: linear-gradient(180deg, #f9d97f, #f1c350);
+            color: #2f260a;
+        }
+        :root[data-theme="light"] .nav-btn.danger {
+            background: #ffffff;
+            color: var(--danger);
+            border-color: rgba(231,76,60,0.32);
+        }
+        /* 表头用中性灰，别再满屏金色字 */
+        :root[data-theme="light"] th {
+            background: #fafbfc;
+            color: #6b7686;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border);
+        }
+        :root[data-theme="light"] td { border-bottom: 1px solid #eef1f5; }
+        :root[data-theme="light"] tbody tr:hover { background: #f8fafc; }
+        /* 输入框：白底细边，聚焦时柔和金圈 */
+        :root[data-theme="light"] input[type="text"],
+        :root[data-theme="light"] input[type="number"],
+        :root[data-theme="light"] input[type="date"],
+        :root[data-theme="light"] input[type="password"],
+        :root[data-theme="light"] select,
+        :root[data-theme="light"] textarea {
+            background: #ffffff;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+        }
+        :root[data-theme="light"] input:focus,
+        :root[data-theme="light"] select:focus,
+        :root[data-theme="light"] textarea:focus {
+            border-color: var(--gold-soft);
+            box-shadow: 0 0 0 3px rgba(243,200,91,0.22);
+        }
+        /* 弹窗 / 提示 */
+        :root[data-theme="light"] .modal { box-shadow: 0 18px 48px rgba(35,48,74,0.16); }
+        :root[data-theme="light"] .modal-overlay { background: rgba(35,48,74,0.38); }
+        :root[data-theme="light"] .modal-header { border-bottom: 1px solid var(--border); }
+        :root[data-theme="light"] .toast { box-shadow: 0 10px 28px rgba(35,48,74,0.16); }
+        /* 空闲汇总里的两枚卡片：浅底 + 深色字，别用高饱和渐变 */
+        :root[data-theme="light"] .idle-chip,
+        :root[data-theme="light"] .upg-chip,
+        :root[data-theme="light"] .act-chip { background: #ffffff; }
+        :root[data-theme="light"] .idle-refresh {
+            color: #0b6fa4;
+            border-color: rgba(11,111,164,.28);
+            background: #eef7fe;
+        }
+        :root[data-theme="light"] .idle-refresh:hover { background: #e2f1fc; border-color: rgba(11,111,164,.5); }
+        :root[data-theme="light"] .idle-refresh small { color: rgba(11,111,164,.72); }
+        :root[data-theme="light"] .idle-act {
+            color: #8a6508;
+            border-color: rgba(226,171,40,.42);
+            background: #fff9e9;
+        }
+        :root[data-theme="light"] .idle-act:hover { background: #fff3d4; border-color: rgba(226,171,40,.7); }
+        :root[data-theme="light"] .idle-act small { color: rgba(138,101,8,.72); }
+        .theme-toggle { font-size: 15px; line-height: 1; padding: 0 12px; }
+
+        /* ==================== 设置弹窗 ==================== */
+        .set-sec { margin-bottom: 18px; }
+        .set-title { font-size: 12.5px; font-weight: 700; color: var(--text-secondary);
+                     letter-spacing: .04em; margin-bottom: 9px; }
+        .set-sub { font-size: 11px; font-weight: 500; color: var(--text-muted); margin-left: 6px; }
+        .set-hint { font-size: 11.5px; color: var(--text-muted); margin-top: 6px; line-height: 1.5; }
+        .set-row { display: flex; align-items: center; flex-wrap: wrap; }
+        .seg { display: inline-flex; gap: 8px; }
+        .seg-btn { height: 32px; padding: 0 16px; border-radius: 8px; cursor: pointer;
+                   border: 1px solid var(--border); background: var(--bg-secondary);
+                   color: var(--text-secondary); font-size: 13px; font-weight: 600; transition: .15s; }
+        .seg-btn:hover { border-color: var(--border-light); color: var(--text-primary); }
+        .seg-btn.active { border-color: var(--accent); color: var(--accent); background: var(--accent-glow);
+                          box-shadow: inset 0 0 0 1px rgba(255,215,0,.15); }
+        :root[data-theme="light"] .seg-btn.active {
+            border-color: #e2ab28; color: #7a5a06; background: #fff6dd;
+        }
+        .log-panel { max-height: 300px; }
 
         * { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -111,6 +251,12 @@
             background: var(--danger);
             border-color: var(--danger);
             color: white;
+        }
+        .nav-btn.danger {
+            background: var(--danger);
+            border-color: var(--danger);
+            color: #fff;
+            font-weight: 600;
         }
 
         /* 账号主表分类标签：对应 Excel 的 4 个主表 sheet */
@@ -381,6 +527,183 @@
         .raising-progress-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #2980b9, #f39c12, #ffd700); transition: width .5s ease; }
         .raising-progress-fill.full { background: linear-gradient(90deg, #27ae60, #2ecc71); }
 
+        /* 起号列表第二行：正在升级的建筑图标 */
+        .upg-row > td { padding: 0 12px 8px; border-top: none !important; background: transparent; }
+        .upg-row .upg-line { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .upg-row .upg-label { font-size: 10.5px; color: var(--text-muted); white-space: nowrap; margin-right: 2px; }
+        .upg-chip { position: relative; width: 34px; height: 34px; border-radius: 8px;
+                    background: var(--bg-primary); border: 1px solid var(--border);
+                    display: flex; align-items: center; justify-content: center; }
+        .upg-chip img { width: 27px; height: 27px; object-fit: contain; display: block; }
+        .upg-chip .lv { position: absolute; right: -3px; bottom: -5px; font-size: 9px; line-height: 11px;
+                        font-weight: 700; color: #fff; background: rgba(0,0,0,.68);
+                        border-radius: 6px; padding: 0 3px; }
+        .upg-chip.more { width: auto; min-width: 34px; padding: 0 6px; font-size: 10.5px; color: var(--text-secondary); }
+        /* 手动登记陷阱的入口与标记 */
+        .upg-chip.upg-trap-add { width: auto; min-width: 34px; height: 24px; padding: 0 7px; font-size: 10.5px;
+                                 border-style: dashed; color: var(--text-muted); cursor: pointer; align-self: center; }
+        .upg-chip.upg-trap-add:hover { color: #22c55e; border-color: #22c55e; }
+        .upg-chip.upg-manual { border-color: rgba(34,197,94,.85); cursor: pointer; }
+        .upg-chip.upg-manual::after { content: '手'; position: absolute; left: -4px; top: -5px; font-size: 8px;
+                                      line-height: 10px; padding: 0 2px; border-radius: 4px;
+                                      background: #22c55e; color: #052e12; font-weight: 700; }
+        .upg-sep { width: 1px; height: 20px; background: var(--border); margin: 0 3px; flex: 0 0 auto; }
+        .upg-staff { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 8px;
+                     border-radius: 11px; background: var(--bg-primary); border: 1px solid var(--border);
+                     font-size: 10.5px; color: var(--text-secondary); white-space: nowrap; }
+        .upg-staff b { color: var(--accent); font-weight: 600; }
+        /* 有工人空闲时，工人数变绿 */
+        .upg-staff .upg-wnum.upg-free, .upg-staff .upg-lnum.upg-free { color: #22c55e; font-weight: 600; }
+        .upg-slots { display: inline-flex; align-items: center; gap: 6px; flex: 0 0 auto; }
+        /* 助手（学徒 / 实验助手）加速标记：挂在对应图标左下角 */
+        .upg-chip .upg-helper-badge { position: absolute; left: -4px; bottom: -5px; font-size: 8px;
+                                      line-height: 10px; padding: 0 2px; border-radius: 4px;
+                                      background: #a855f7; color: #fff; font-weight: 700;
+                                      box-shadow: 0 1px 3px rgba(0,0,0,.45); }
+        .upg-helpers { display: inline-flex; align-items: center; justify-content: center; gap: 3px;
+                       height: 22px; padding: 0 7px; min-width: 72px; box-sizing: border-box;
+                       border-radius: 11px; background: rgba(168,85,247,.12);
+                       border: 1px solid rgba(168,85,247,.45);
+                       font-size: 10.5px; color: #c4a5fb; white-space: nowrap; cursor: default; }
+        .upg-helpers .upg-helper-none { color: var(--text-muted); opacity: .65; font-weight: 400; }
+        .upg-helpers.off { opacity: .55; }
+        /* 顶部空闲汇总：可点击的序号方块 */
+        .idle-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .idle-k { color: var(--text-muted); font-size: 12px; white-space: nowrap; }
+        .idle-group { display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+        .idle-chip { display: inline-flex; align-items: center; justify-content: center; min-width: 34px;
+                     height: 22px; padding: 0 6px; border-radius: 6px; background: var(--bg-secondary);
+                     border: 1px solid var(--border); color: #22c55e; font-weight: 700; font-size: 11.5px;
+                     cursor: default; transition: .15s; }
+        .idle-chip.idle-trapable { cursor: pointer; }
+        .idle-chip.idle-jumpable { cursor: pointer; }
+        .idle-chip:hover { border-color: #22c55e; background: rgba(34,197,94,.14); transform: translateY(-1px); }
+        .idle-chip .n { font-size: 9px; font-weight: 600; color: var(--text-muted); margin-left: 2px; }
+        .idle-chip.idle-help { color: #c4a5fb; border-color: rgba(168,85,247,.45); }
+        .idle-chip.idle-help:hover { border-color: #a855f7; background: rgba(168,85,247,.16); }
+        .idle-chip.idle-pet { color: #38bdf8; border-color: rgba(56,189,248,.45); }
+        .idle-chip.idle-pet:hover { border-color: #38bdf8; background: rgba(56,189,248,.16); }
+        /* 右键标记「已查验」后的样式 */
+        .idle-chip.checked { opacity: .55; border-style: dashed; color: var(--text-muted); }
+        .idle-chip.checked .ok { color: #22c55e; margin-right: 2px; font-size: 10px; }
+        .idle-chip.checked:hover { opacity: .8; }
+        .idle-none { color: var(--text-muted); font-size: 11.5px; }
+        /* 顶部右侧：手动刷新（重新核验） */
+        .idle-lines { display: flex; flex-direction: column; gap: 5px; flex: 1 1 auto; min-width: 0; }
+        .idle-side { display: flex; flex-direction: column; justify-content: center; flex: 0 0 auto; }
+        .idle-side-in { display: flex; align-items: stretch; gap: 8px; height: 100%; }
+        .idle-act { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                    gap: 2px; min-width: 104px; padding: 7px 14px; border-radius: 9px;
+                    border: 1px solid rgba(250,204,21,.5);
+                    background: linear-gradient(180deg, rgba(250,204,21,.18), rgba(250,204,21,.06));
+                    color: #ffe08a; font-size: 13.5px; font-weight: 700; line-height: 1.15;
+                    white-space: nowrap; cursor: pointer; transition: .15s; }
+        .idle-act:hover { background: linear-gradient(180deg, rgba(250,204,21,.28), rgba(250,204,21,.12));
+                          border-color: #facc15; color: #fff4c2; }
+        .idle-act small { font-size: 10.5px; font-weight: 500; color: rgba(255,224,138,.75); }
+        /* 活动记录弹窗 */
+        .act-row { border: 1px solid var(--border); border-radius: 11px; padding: 10px 12px 11px;
+                   margin-bottom: 9px; background: var(--bg-primary); transition: .15s; }
+        .act-row:hover { border-color: rgba(250,204,21,.45); }
+        .act-head { display: flex; align-items: center; gap: 9px; margin-bottom: 8px; flex-wrap: wrap; }
+        .act-name { font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+        .act-bar { flex: 1 1 120px; height: 6px; border-radius: 4px; background: var(--bg-secondary);
+                   overflow: hidden; min-width: 80px; max-width: 260px; }
+        .act-bar > i { display: block; height: 100%; width: 0; border-radius: 4px;
+                       background: linear-gradient(90deg, #22c55e, #4ade80); transition: width .25s; }
+        .act-count { font-size: 11.5px; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+        .act-count.full { color: #22c55e; font-weight: 700; }
+        .act-btn { height: 22px; padding: 0 8px; border-radius: 6px; border: 1px solid var(--border);
+                   background: var(--bg-secondary); color: var(--text-muted); font-size: 11px;
+                   cursor: pointer; transition: .15s; }
+        .act-btn:hover { color: #facc15; border-color: rgba(250,204,21,.6); }
+        .act-btn.danger { margin-left: auto; }
+        .act-btn.danger:hover { color: #f87171; border-color: rgba(248,113,113,.6); }
+        .act-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(38px, 1fr)); gap: 5px; }
+        .act-chip { display: inline-flex; align-items: center; justify-content: center; height: 25px;
+                    border-radius: 6px; background: var(--bg-secondary); border: 1px solid var(--border);
+                    color: var(--text-muted); font-size: 12px; font-weight: 600;
+                    cursor: pointer; transition: .12s; user-select: none; }
+        .act-chip:hover { border-color: #22c55e; color: #22c55e; transform: translateY(-1px); }
+        .act-chip.done { background: rgba(34,197,94,.18); border-color: rgba(34,197,94,.75); color: #4ade80; font-weight: 700; }
+        .act-chip.done::after { content: '✓'; font-size: 8.5px; margin-left: 1px; opacity: .9; }
+        .act-empty { color: var(--text-muted); font-size: 12.5px; padding: 14px 4px; text-align: center;
+                     border: 1px dashed var(--border); border-radius: 10px; }
+        .act-hint { display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--text-muted); margin-bottom: 10px; }
+        .idle-refresh { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                        gap: 2px; min-width: 104px; height: 100%; padding: 7px 14px;
+                        border-radius: 9px; border: 1px solid rgba(56,189,248,.5);
+                        background: linear-gradient(180deg, rgba(56,189,248,.22), rgba(56,189,248,.08));
+                        color: #bfe9ff; font-size: 13.5px; font-weight: 700; line-height: 1.15;
+                        white-space: nowrap; cursor: pointer; transition: .15s; }
+        .idle-refresh:hover { background: linear-gradient(180deg, rgba(56,189,248,.32), rgba(56,189,248,.14));
+                              border-color: #38bdf8; color: #e5f7ff; }
+        .idle-refresh small { font-size: 10.5px; font-weight: 500; color: rgba(191,233,255,.72); }
+        .idle-refresh.busy { color: var(--text-muted); border-color: var(--border);
+                             background: var(--bg-secondary); cursor: progress; }
+        .idle-refresh.busy small { color: var(--text-muted); }
+
+        /* 顶部第三枚卡片：设备占用记录（手工台账，和起号独立） */
+        .idle-dev { display: flex; flex-direction: column; align-items: center; justify-content: center;
+                    gap: 2px; min-width: 104px; height: 100%; padding: 7px 14px;
+                    border-radius: 9px; border: 1px solid rgba(34,197,94,.5);
+                    background: linear-gradient(180deg, rgba(34,197,94,.18), rgba(34,197,94,.06));
+                    color: #b7f0c9; font-size: 13.5px; font-weight: 700; line-height: 1.15;
+                    white-space: nowrap; cursor: pointer; transition: .15s; }
+        .idle-dev:hover { background: linear-gradient(180deg, rgba(34,197,94,.28), rgba(34,197,94,.12));
+                          border-color: #22c55e; color: #dcffe8; }
+        .idle-dev small { font-size: 10.5px; font-weight: 500; color: rgba(183,240,201,.72); }
+        :root[data-theme="light"] .idle-dev { color: #11693a; border-color: rgba(17,105,58,.28); background: #eefaf1; }
+        :root[data-theme="light"] .idle-dev:hover { background: #e0f5e6; border-color: rgba(17,105,58,.5); }
+        :root[data-theme="light"] .idle-dev small { color: rgba(17,105,58,.7); }
+
+        /* 设备任务表 */
+        .dev-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .dev-table th { text-align: left; font-weight: 600; color: var(--text-secondary); font-size: 11.5px;
+                        padding: 7px 8px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+        .dev-table td { padding: 6px 8px; border-bottom: 1px solid var(--border); color: var(--text-primary); }
+        .dev-table tr:hover td { background: var(--bg-hover); }
+        .dev-table .dev-cell { font-family: monospace; font-weight: 700; color: #38bdf8; }
+        .dev-table .dev-done td { color: var(--text-muted); }
+        .dev-table .dev-done .dev-cell { color: #22c55e; }
+        .dev-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-size: 12px;
+                   color: var(--text-muted); flex-wrap: wrap; }
+        .dev-bar label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary); }
+        .dev-bar .cnt { color: #22c55e; font-weight: 700; }
+        .dev-scroll { max-height: 380px; overflow-y: auto; border: 1px solid var(--border); border-radius: 9px; }
+        .dev-table select.dev-status,
+        .dev-table input.dev-note,
+        .dev-table input.dev-until {
+            height: 26px; border-radius: 6px; font-size: 12px; padding: 0 7px;
+            border: 1px solid var(--border); background: var(--bg-secondary); color: var(--text-primary);
+            width: 100%; box-sizing: border-box;
+        }
+        .dev-table input.dev-note:focus,
+        .dev-table input.dev-until:focus,
+        .dev-table select.dev-status:focus { outline: none; border-color: var(--accent); }
+        .dev-table select.dev-status { font-weight: 700; }
+        .dev-table select.dev-status.st-idle { color: #4ade80; border-color: rgba(74,222,128,.35); }
+        .dev-table select.dev-status.st-rent { color: #fbbf24; border-color: rgba(251,191,36,.4); }
+        .dev-table select.dev-status.st-act  { color: #c084fc; border-color: rgba(192,132,252,.4); }
+        .dev-table select.dev-status.st-raise { color: #60a5fa; border-color: rgba(96,165,250,.4); }
+        .dev-table select.dev-status.st-off  { color: var(--text-muted); }
+        .dev-table .dev-updated { color: var(--text-muted); font-size: 11px; font-variant-numeric: tabular-nums; }
+        :root[data-theme="light"] .dev-table select.dev-status.st-idle { color: #15803d; }
+        :root[data-theme="light"] .dev-table select.dev-status.st-rent { color: #92600a; }
+        :root[data-theme="light"] .dev-table select.dev-status.st-act  { color: #6d28d9; }
+        :root[data-theme="light"] .dev-table select.dev-status.st-raise { color: #1d4ed8; }
+        :root[data-theme="light"] .dev-table input.dev-note,
+        :root[data-theme="light"] .dev-table input.dev-until,
+        :root[data-theme="light"] .dev-table select.dev-status { background: #fff; border-color: #dfe3ea; }
+        tr.idle-flash > td { animation: idleFlash 1.7s ease-out; }
+        @keyframes idleFlash {
+            0% { background: rgba(34,197,94,.3); }
+            100% { background: transparent; }
+        }
+        /* 家乡段固定预留 9 格宽度（7 工人 + 战宠 + 研究），图标连排，空白只留在尾部 */
+        .upg-home { min-width: 354px; }
+        .upg-empty { font-size: 11px; color: var(--text-muted); }
+
         /* 起号详情只读卡片 */
         .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; }
         .detail-item { display:flex; flex-direction:column; gap:4px; padding:10px 12px; background:var(--bg-secondary); border:1px solid var(--border); border-radius:8px; }
@@ -477,6 +800,57 @@
             box-shadow: 0 20px 60px rgba(0,0,0,0.5);
         }
 
+        /* 起号详情：顶部账号条 + 内嵌查询面板 */
+        .rd-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding: 9px 12px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+        .rd-bar .rd-tag { font-size: 12.5px; color: var(--text-secondary); white-space: nowrap; }
+        .rd-bar .rd-tag b {
+            color: #5ad1ff; font-family: Consolas, "Courier New", monospace;
+            font-weight: 600; letter-spacing: .02em; margin-left: 4px;
+        }
+        .rd-in {
+            background: var(--bg-primary);
+            border: 1px solid var(--border-light);
+            border-radius: 7px;
+            color: var(--text-primary);
+            padding: 6px 9px;
+            font-size: 12.5px;
+            font-family: inherit;
+            outline: none;
+        }
+        .rd-in:focus { border-color: var(--accent); }
+        .rd-pw { display: flex; gap: 6px; align-items: center; }
+        .rd-eye {
+            background: var(--bg-hover);
+            border: 1px solid var(--border-light);
+            border-radius: 7px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            padding: 5px 8px;
+            font-size: 12px;
+            line-height: 1.4;
+        }
+        .rd-hint {
+            margin-top: 10px;
+            padding: 10px 12px;
+            border-radius: 9px;
+            font-size: 12.5px;
+            line-height: 1.8;
+            background: rgba(243, 156, 18, .08);
+            border: 1px solid rgba(243, 156, 18, .35);
+            color: #f5c76b;
+        }
+        .rd-hint b { color: var(--accent); }
+        .rd-hint a { color: #5ad1ff; }
+
         .modal-header {
             padding: 20px 24px;
             border-bottom: 1px solid var(--border);
@@ -489,6 +863,26 @@
             font-size: 18px;
             color: var(--accent);
         }
+
+        /* 起号管理头部里的主题开关：贴着标题，右侧留给关闭按钮 */
+        .modal-theme-btn {
+            margin-left: 16px;
+            margin-right: auto;
+            height: 28px;
+            padding: 0 12px;
+            border-radius: 14px;
+            cursor: pointer;
+            font-size: 12.5px;
+            font-weight: 600;
+            line-height: 1;
+            color: var(--text-secondary);
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            transition: .15s;
+        }
+        .modal-theme-btn:hover { color: var(--accent); border-color: var(--accent); }
+        :root[data-theme="light"] .modal-theme-btn { background: #f1f3f6; border-color: #dfe3ea; color: #55637a; }
+        :root[data-theme="light"] .modal-theme-btn:hover { color: #8a6508; border-color: #e2ab28; background: #fff6dd; }
 
         .modal-close {
             background: none;
@@ -667,8 +1061,8 @@
         <div class="navbar-actions">
             <button class="nav-btn" onclick="openRaisingModal()">🚀 起号</button>
             <button class="nav-btn" onclick="openRentalModal()">💰 账号出租</button>
-            <button class="nav-btn" onclick="exportJson()">📤 导出JSON</button>
             <button class="nav-btn primary" onclick="openAddModal()">➕ 新增账户</button>
+            <button class="nav-btn" onclick="openSettingsModal()" title="主题 / 导出 / 操作日志">⚙️ 设置</button>
             <a class="nav-btn" id="logoutBtn" href="/logout" style="display:none;text-decoration:none;">🚪 退出登录</a>
         </div>
     </nav>
@@ -751,11 +1145,39 @@
                 <tbody id="tableBody"></tbody>
             </table>
         </div>
+    </div>
 
-        <!-- 操作日志 -->
-        <div class="chart-card" style="margin-top: 16px;">
-            <h3>📋 操作日志</h3>
-            <div class="log-panel" id="logPanel"></div>
+    <!-- 设置：主题 / 导出 / 操作日志 -->
+    <div class="modal-overlay" id="settingsOverlay">
+        <div class="modal" style="width:760px; max-width:96%;">
+            <div class="modal-header">
+                <h2>⚙️ 设置</h2>
+                <button class="modal-close" onclick="closeSettingsModal()">&times;</button>
+            </div>
+            <div class="modal-body" style="display:block; padding:16px 20px 4px;">
+                <div class="set-sec">
+                    <div class="set-title">主题</div>
+                    <div class="seg">
+                        <button class="seg-btn" id="themeLight" onclick="applyTheme('light')">☀️ 白天</button>
+                        <button class="seg-btn" id="themeDark" onclick="applyTheme('dark')">🌙 黑夜</button>
+                    </div>
+                    <div class="set-hint">没选过时跟随系统设置，选过之后记住你的选择。</div>
+                </div>
+                <div class="set-sec">
+                    <div class="set-title">数据</div>
+                    <div class="set-row">
+                        <button class="nav-btn" onclick="exportJson()">📤 导出 JSON</button>
+                        <span class="set-hint" style="margin-left:8px;">导出全站账号数据，用于备份/迁移</span>
+                    </div>
+                </div>
+                <div class="set-sec">
+                    <div class="set-title">操作日志 <span class="set-sub">最近记录</span></div>
+                    <div class="log-panel" id="logPanel" style="max-height:300px; overflow-y:auto;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="nav-btn" onclick="closeSettingsModal()">关闭</button>
+            </div>
         </div>
     </div>
 
@@ -835,6 +1257,7 @@
         <div class="modal" style="width: 1100px; max-width: 96%;">
             <div class="modal-header">
                 <h2>🚀 起号管理</h2>
+                <button class="modal-theme-btn" id="rdThemeToggle" onclick="toggleTheme()" title="切换白天 / 黑夜主题">🌙 黑夜</button>
                 <button class="modal-close" onclick="closeRaisingModal()">&times;</button>
             </div>
             <div class="modal-body" style="display: block; padding: 20px 24px;">
@@ -846,6 +1269,10 @@
                     </select>
                     <button class="nav-btn primary" onclick="openRaisingPicker()" style="margin-left:auto;">➕ 新增起号</button>
                 </div>
+                <!-- 空闲汇总：哪些序号还有空闲建筑工人 / 空闲研究员 -->
+                <div id="raisingIdleBar" style="display:none; flex-direction:row; align-items:stretch; gap:10px;
+                     margin:0 0 12px; padding:8px 10px; border:1px solid var(--border); border-radius:10px;
+                     background:var(--bg-primary); font-size:12.5px; color:var(--text-secondary);"></div>
                 <div class="table-container">
                     <table>
                         <thead>
@@ -912,10 +1339,19 @@
                 <div class="form-group">
                     <label>大本营等级</label>
                     <input type="number" id="raisingEditTHLevel" min="0">
+                    <div id="raisingTHHint" style="font-size:12px;color:var(--warning);margin-top:4px;min-height:14px;"></div>
                 </div>
                 <div class="form-group">
                     <label>目标等级（大本营）</label>
                     <input type="number" id="raisingEditTargetTH" min="0">
+                </div>
+                <div class="form-group">
+                    <label>家乡临时工人</label>
+                    <label style="display:flex;align-items:center;gap:8px;font-weight:400;cursor:pointer;">
+                        <input type="checkbox" id="raisingEditExtraBuilder" style="width:auto;margin:0;">
+                        买了临时工人月卡（工人数 +1）
+                    </label>
+                    <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">工人数 = 建筑工人小屋 + 小博木屋 + 这一项</div>
                 </div>
                 <div class="form-group" style="display:none;">
                     <label>最后登录时间</label>
@@ -930,18 +1366,112 @@
         </div>
     </div>
 
-    <!-- 起号详情（只读）模态框 -->
-    <div class="modal-overlay" id="raisingDetailOverlay">
-        <div class="modal" style="width:720px; max-width:96%; height:460px; display:flex; flex-direction:column;">
+    <!-- 设备占用记录（手工台账，与起号无关） -->
+    <div class="modal-overlay" id="devTaskOverlay">
+        <div class="modal" style="width:940px; max-width:96%;">
             <div class="modal-header">
-                <h2 id="raisingDetailTitle">起号详情</h2>
-                <button class="modal-close" onclick="document.getElementById('raisingDetailOverlay').classList.remove('active')">&times;</button>
+                <h2>🗂 设备占用记录</h2>
+                <button class="modal-close" onclick="closeDevTaskModal()">&times;</button>
             </div>
-            <div class="modal-body" style="display:block; padding:20px 24px; flex:1 1 auto; overflow-y:auto;">
-                <div id="raisingDetailContent"></div>
+            <div class="modal-body" style="display:block; padding:16px 20px;">
+                <div class="dev-bar">
+                    <span>手动记录每台设备现在在干什么（空闲 / 出租 / 做活动 / 起号中），与起号列表互不影响；一行一个保存。</span>
+                </div>
+                <div class="dev-scroll">
+                    <table class="dev-table">
+                        <thead>
+                            <tr>
+                                <th style="width:76px;">设备</th>
+                                <th style="width:120px;">状态</th>
+                                <th>占用说明（谁在用 / 做什么）</th>
+                                <th style="width:132px;">预计结束</th>
+                                <th style="width:124px;">更新时间</th>
+                                <th style="width:70px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="devTaskBody"></tbody>
+                    </table>
+                </div>
             </div>
             <div class="modal-footer">
-                <button class="nav-btn" onclick="document.getElementById('raisingDetailOverlay').classList.remove('active')">关闭</button>
+                <button class="nav-btn" onclick="closeDevTaskModal()">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 手动登记陷阱升级（上游识别不到陷阱） -->    <div class="modal-overlay" id="trapModalOverlay">
+        <div class="modal" style="width:460px;">
+            <div class="modal-header">
+                <h2 id="trapModalTitle">手动登记陷阱升级</h2>
+                <button class="modal-close" id="trapModalClose1">&times;</button>
+            </div>
+            <div class="modal-body" style="display:block;">
+                <div id="trapAccountLine" style="display:none;margin-bottom:10px;padding:7px 10px;border-radius:8px;background:rgba(56,189,248,.10);border-left:3px solid #38bdf8;color:#7dd3fc;font-size:13px;font-weight:600;"></div>
+                <div class="form-group">
+                    <label>陷阱类型</label>
+                    <select id="trapTypeSelect"></select>
+                </div>
+                <div class="form-group">
+                    <label>当前等级</label>
+                    <input type="number" id="trapLevelInput" min="0" step="1" placeholder="当前等级，例如 13 表示 13→14">
+                </div>
+                <div class="form-group">
+                    <label>剩余时间</label>
+                    <div style="display:flex;gap:8px;align-items:center;">
+                        <input type="number" id="trapDays" min="0" step="1" placeholder="天" style="width:78px;">
+                        <span style="color:var(--text-muted);">天</span>
+                        <input type="number" id="trapHours" min="0" step="1" placeholder="时" style="width:78px;">
+                        <span style="color:var(--text-muted);">时</span>
+                        <input type="number" id="trapMins" min="0" step="1" placeholder="分" style="width:78px;">
+                        <span style="color:var(--text-muted);">分</span>
+                    </div>
+                    <div id="trapFinishPreview" style="font-size:12px;color:var(--text-muted);margin-top:4px;">按游戏里显示的剩余时间填就行；全空表示不限时，到点会自动消失</div>
+                </div>
+                <div id="trapListBox" style="font-size:12.5px;color:var(--text-secondary);margin-top:8px;min-height:20px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="nav-btn" id="trapModalClose2">关闭</button>
+                <button class="nav-btn primary" id="trapModalAdd">＋ 添加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 活动完成记录（每个起号手动勾） -->
+    <div class="modal-overlay" id="actModalOverlay">
+        <div class="modal" style="width:820px; max-width:96%;">
+            <div class="modal-header">
+                <h2>🎯 活动完成记录</h2>
+                <button class="modal-close" id="actModalClose">&times;</button>
+            </div>
+            <div class="modal-body" style="display:block; padding:16px 20px 6px; max-height:70vh; overflow-y:auto;">
+                <div style="display:flex; gap:8px; margin-bottom:10px;">
+                    <input type="text" id="actNewName" placeholder="活动名称，例如：部落竞赛 / 超级部队活动 / 周任务"
+                           style="flex:1 1 auto;" maxlength="40">
+                    <button class="nav-btn primary" id="actAddBtn" style="white-space:nowrap;">＋ 新增活动</button>
+                </div>
+                <div class="act-hint">点序号方块切换该号是否完成，绿色 ✓ 表示已完成；记录存在服务器，刷新、换设备都不丢</div>
+                <div id="actListBox"></div>
+            </div>
+            <div class="modal-footer">
+                <span style="flex:1;"></span>
+                <button class="nav-btn" id="actModalClose2">关闭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 起号详情（内嵌查询面板）模态框 -->
+    <div class="modal-overlay" id="raisingDetailOverlay">
+        <div class="modal" style="width:1200px; max-width:96vw; display:flex; flex-direction:column; overflow:hidden;">
+            <div class="modal-header" style="padding:14px 20px;">
+                <h2 id="raisingDetailTitle" style="font-size:16px;">起号详情</h2>
+                <button class="modal-close" onclick="closeRaisingDetail()">&times;</button>
+            </div>
+            <div id="raisingDetailContent" style="padding:12px 20px 0; flex:0 0 auto;"></div>
+            <div id="rdFrameBox" style="height:calc(92vh - 230px); min-height:420px; margin:12px 20px 0; border:1px solid var(--border); border-radius:10px; overflow:hidden; background:#0c1220; display:none;">
+                <iframe id="rdFrame" title="查询面板" style="width:100%; height:100%; border:0; display:block;"></iframe>
+            </div>
+            <div class="modal-footer" style="padding:12px 20px;">
+                <button class="nav-btn" onclick="closeRaisingDetail()">关闭</button>
             </div>
         </div>
     </div>
@@ -1092,7 +1622,7 @@
     <div class="modal-overlay confirm-overlay" id="confirmOverlay">
         <div class="modal confirm-modal">
             <div class="modal-header">
-                <h2>请确认</h2>
+                <h2 id="confirmTitle">请确认</h2>
                 <button class="modal-close" onclick="resolveConfirm(false)">&times;</button>
             </div>
             <div class="modal-body confirm-body" id="confirmMessage">
@@ -1100,7 +1630,7 @@
             </div>
             <div class="modal-footer confirm-footer">
                 <button class="nav-btn" onclick="resolveConfirm(false)">取消</button>
-                <button class="nav-btn primary" onclick="resolveConfirm(true)">确定</button>
+                <button class="nav-btn primary" id="confirmOkBtn" onclick="resolveConfirm(true)">确定</button>
             </div>
         </div>
     </div>
@@ -1142,6 +1672,7 @@
 
         // ==================== 初始化 ====================
         async function init() {
+            applyTheme(document.documentElement.getAttribute('data-theme'));
             await loadAccountsForRentalSelect();
             await loadStatistics();
             await loadAccounts();
@@ -1150,8 +1681,47 @@
 
         // ==================== Toast ====================
         let toastTimer = null;
-        function showToast(msg, type = 'success', duration = 3000) {
-            const toast = document.getElementById('toast');
+        // ==================== 白天 / 黑夜主题 ====================
+        function applyTheme(t) {
+            const theme = (t === 'light') ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', theme);
+            const l = document.getElementById('themeLight');
+            const d = document.getElementById('themeDark');
+            if (l) l.classList.toggle('active', theme === 'light');
+            if (d) d.classList.toggle('active', theme === 'dark');
+            const rb = document.getElementById('rdThemeToggle');
+            if (rb) {
+                rb.textContent = theme === 'light' ? '☀️ 白天' : '🌙 黑夜';
+                rb.title = theme === 'light' ? '当前：白天主题，点一下切到黑夜' : '当前：黑夜主题，点一下切到白天';
+            }
+            try { localStorage.setItem('coc_theme', theme); } catch (e) {}
+        }
+
+        function toggleTheme() {
+            const cur = document.documentElement.getAttribute('data-theme');
+            applyTheme(cur === 'light' ? 'dark' : 'light');
+        }
+
+        // ==================== 设置弹窗 ====================
+        function openSettingsModal() {
+            const ov = document.getElementById('settingsOverlay');
+            if (!ov._bound) {
+                ov._bound = true;
+                ov.addEventListener('click', e => { if (e.target === ov) closeSettingsModal(); });
+                document.addEventListener('keydown', e => {
+                    if (e.key === 'Escape' && ov.classList.contains('active')) closeSettingsModal();
+                });
+            }
+            ov.classList.add('active');
+            applyTheme(document.documentElement.getAttribute('data-theme'));
+            loadLogs();
+        }
+
+        function closeSettingsModal() {
+            document.getElementById('settingsOverlay').classList.remove('active');
+        }
+
+        function showToast(msg, type = 'success', duration = 3000) {            const toast = document.getElementById('toast');
             if (toastTimer) clearTimeout(toastTimer);
             toast.innerHTML = `<span style="flex:1;word-break:break-word;">${msg}</span><button class="toast-close" onclick="hideToast()" title="关闭">×</button>`;
             toast.className = `toast ${type} show`;
@@ -1166,10 +1736,18 @@
         // ==================== 自定义确认弹窗 ====================
         let confirmResolve = null;
 
-        function showConfirm(message) {
+        function showConfirm(message, opts) {
+            opts = opts || {};
             return new Promise((resolve) => {
                 confirmResolve = resolve;
                 document.getElementById('confirmMessage').textContent = message;
+                const t = document.getElementById('confirmTitle');
+                if (t) t.textContent = opts.title || '请确认';
+                const ok = document.getElementById('confirmOkBtn');
+                if (ok) {
+                    ok.textContent = opts.okText || '确定';
+                    ok.classList.toggle('danger', !!opts.danger);
+                }
                 document.getElementById('confirmOverlay').classList.add('active');
             });
         }
@@ -1566,10 +2144,814 @@
         function openRaisingModal() {
             document.getElementById('raisingModalOverlay').classList.add('active');
             loadRaisingAccounts();
+            if (window.__upgTimer) clearInterval(window.__upgTimer);
+            // 常驻查询每小时刷新数据，这里 90 秒对一次快照，图标变化能自动跟上
+            window.__upgTimer = setInterval(() => {
+                if (document.getElementById('raisingModalOverlay').classList.contains('active')) {
+                    decorateRaisingUpgrades();
+                }
+            }, 90000);
         }
 
         function closeRaisingModal() {
             document.getElementById('raisingModalOverlay').classList.remove('active');
+            if (window.__upgTimer) { clearInterval(window.__upgTimer); window.__upgTimer = null; }
+        }
+
+        // ==================== 起号第二行：正在升级的建筑图标 ====================
+
+        async function fetchRaisingUpgrades() {
+            try {
+                const res = await fetch('/panel/api/upgrades', { cache: 'no-store' });
+                if (!res.ok) return null;
+                const j = await res.json();
+                return (j && j.rows) || null;
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function upgRemainText(finishAt) {
+            const end = parseInt(finishAt, 10) || 0;
+            if (!end) return '';
+            const left = end - Date.now();
+            if (left <= 0) return '已到点';
+            const s = Math.round(left / 1000);
+            if (s < 60) return '不到 1 分';
+            return fmtDur(s);
+        }
+
+        function upgIconHtml(u) {
+            const lvNum = parseInt(u.level, 10) || 0;
+            const lv = lvNum > 0 ? lvNum : '';
+            // 悬停提示：名称 + 当前等级→目标等级 + 分类（正在升级，所以目标就是当前+1）
+            const lvText = lvNum > 0 ? `${lvNum}→${lvNum + 1}` : '';
+            let name = [u.name || '', lvText, (u.cat || '')].filter(Boolean).join(' ');
+            // 剩余时间：按完工时间实时算，90 秒的重绘会把它一直更新
+            const remain = upgRemainText(u.finishAt);
+            if (remain) name += ` · 剩 ${remain}`;
+            if (u.manual && u.finishAt) {
+                name += `（预计 ${trapFinishText(u.finishAt)} 完工）`;
+            }
+            const id = u.id || 0;
+            // 建筑/陷阱用等级图；英雄/兵种/法术/战宠/装备用 main 大图（上游裁得更满）
+            const isBuilding = /建筑|陷阱/.test(u.cat || '');
+            const src = `/panel/icon/${id}/${lv || 1}` + (isBuilding ? '' : '?m=1');
+            const manualCls = u.manual ? ' upg-manual' : '';
+            const manualTip = u.manual ? '（手动登记，点一下可修改）' : '';
+            const helperTip = u.helper === 'apprentice' ? '（建筑工人学徒在加速）'
+                             : u.helper === 'assistant' ? '（实验助手在加速）' : '';
+            const helperBadge = u.helper
+                ? `<span class="upg-helper-badge">${u.helper === 'assistant' ? '助' : '徒'}</span>` : '';
+            return `<span class="upg-chip${manualCls}" title="${name}${helperTip}${manualTip}">
+                        <img src="${src}" alt="${u.name || ''}" loading="lazy"
+                             onerror="this.style.opacity=.25">
+                        ${lv ? `<span class="lv">${lv}</span>` : ''}
+                        ${helperBadge}
+                    </span>`;
+        }
+
+        // 助手信息小标签：学徒 / 实验助手 等级 + 是否在帮 + 累计节省
+        function fmtDur(sec) {
+            sec = Math.max(0, parseInt(sec, 10) || 0);
+            if (!sec) return '';
+            const d = Math.floor(sec / 86400);
+            const h = Math.floor((sec % 86400) / 3600);
+            const m = Math.floor((sec % 3600) / 60);
+            const parts = [];
+            if (d) parts.push(d + ' 天');
+            if (d || h) parts.push(h + ' 时');
+            if (!d) parts.push(m + ' 分');
+            return parts.join(' ');
+        }
+
+        function helperChipHtml(helpers, homeUps) {
+            const H = helpers || {};
+            const ups = homeUps || [];
+            // 学徒 / 助手 两个位置固定都留（缺失的显示「徒—」「助—」），
+            // 这样没有助手的账号也不会把后面的图标整体左移，各行能对齐
+            const defs = [
+                { kind: 'apprentice', tag: '徒', label: '建筑工人学徒' },
+                { kind: 'assistant', tag: '助', label: '实验助手' }
+            ];
+            const parts = [], lines = [];
+            defs.forEach(x => {
+                const h = H[x.kind];
+                const lvl = h ? (parseInt(h.lvl, 10) || 0) : 0;
+                if (!h || lvl <= 0) {
+                    parts.push(`<span class="upg-helper-none">${x.tag}—</span>`);
+                    lines.push(`${x.label}：无 / 未解锁`);
+                    return;
+                }
+                const bound = ups.filter(u => u.helper === x.kind);
+                const on = bound.length > 0;
+                let st;
+                // 优先用上游给的「加速剩余」(helperTimer)，没有就只写状态，不拿升级的完工时间顶替
+                if (parseInt(h.timer, 10) > 0) st = '加速中（剩 ' + fmtDur(h.timer) + '）';
+                else if (parseInt(h.cooldown, 10) > 0) st = '冷却中（剩 ' + fmtDur(h.cooldown) + '）';
+                else if (on) st = '正在加速';
+                else st = '待命';
+                parts.push(`${x.tag}${lvl}`);
+                lines.push(`${x.label} Lv${lvl}：${st}`);
+            });
+            return `<span class="upg-helpers" title="${lines.join(' | ')}">${parts.join(' ')}</span>`;
+        }
+
+        function trapAddChipHtml(rid, world) {
+            if (!rid) return '';
+            return `<span class="upg-chip upg-trap-add" data-rid="${rid}" data-world="${world}" ` +
+                   `title="手动登记陷阱升级（上游识别不到陷阱）">＋陷阱</span>`;
+        }
+
+        function slotGroupHtml(items, min) {
+            const n = Math.max(min, items.length);
+            const cells = [];
+            for (let i = 0; i < n; i++) {
+                if (items[i]) cells.push(upgIconHtml(items[i]));
+            }
+            return `<span class="upg-slots">${cells.join('')}</span>`;
+        }
+
+        function upgLineHtml(row, rid) {
+            if (!row) return '<span class="upg-empty">暂无数据，等本次查询完成</span>';
+            const ups = row.ups || [];
+            // 先家乡、后夜世界；每段内部按 建筑 → 陷阱 → 英雄 → 战宠 → 兵种 → 法术
+            const world = (u) => /夜世界/.test(u.cat || '') ? 1 : 0;
+            const kind = (u) => {
+                const c = u.cat || '';
+                if (/建筑/.test(c)) return 0;
+                if (/陷阱/.test(c)) return 1;
+                if (/英雄/.test(c)) return 2;
+                if (/宠物|战宠/.test(c)) return 3;
+                if (/兵种|器械|攻城/.test(c)) return 4;
+                if (/法术/.test(c)) return 5;
+                return 6;
+            };
+            const list = ups.slice().sort((a, b) => (world(a) - world(b)) || (kind(a) - kind(b)));
+            const staff = row.staff || {};
+            const home = list.filter(u => world(u) === 0);
+            const bb = list.filter(u => world(u) === 1);
+            const parts = ['<span class="upg-label">升级中</span>'];
+            if (!list.length) parts.push('<span class="upg-empty">当前没有正在升级的项目</span>');
+            // 家乡段固定预留 9 格（7 工人 + 战宠 + 研究）的宽度：
+            // 图标从左连排、不留空格子，空出来的位置只作为尾巴上的空白，避免把中间的图标隔开
+            parts.push(staffBadgeHtml(0, staff));
+            parts.push(helperChipHtml(row.helpers, home));
+            parts.push(`<span class="upg-slots upg-home">${home.map(upgIconHtml).join('')}</span>`);
+            parts.push(trapAddChipHtml(rid, 0));
+            if (bb.length) {
+                parts.push('<span class="upg-sep"></span>');
+                parts.push(staffBadgeHtml(1, staff));
+                parts.push(slotGroupHtml(bb.slice(0, 6), Math.min(bb.length, 6)));
+                parts.push(trapAddChipHtml(rid, 1));
+                if (bb.length > 6) parts.push(`<span class="upg-chip more">+${bb.length - 6}</span>`);
+            }
+            return parts.join('');
+        }
+
+        function staffBadgeHtml(w, staff) {
+            const s = (w === 1 ? (staff && staff.builder) : (staff && staff.home)) || {};
+            const b = parseInt(s.builder, 10) || 0;
+            const l = parseInt(s.lab, 10) || 0;
+            const label = w === 1 ? '夜世界' : '家乡';
+            const busy = parseInt(s.builder_busy, 10) || 0;
+            const labBusy = parseInt(s.lab_busy, 10) || 0;
+            // 家乡有工人 / 研究员闲着没开工时，对应的数字显示成绿色
+            const free = (w === 0 && s.builder_busy !== undefined) ? Math.max(0, b - busy) : 0;
+            const labFree = (w === 0 && s.lab_busy !== undefined) ? Math.max(0, l - labBusy) : 0;
+            let tip;
+            if (w === 0 && s.huts !== undefined) {
+                const bits = [`建筑工人小屋 ${parseInt(s.huts, 10) || 0}`, `小博木屋 ${parseInt(s.bob, 10) || 0}`];
+                if (parseInt(s.extra, 10)) bits.push(`临时工人月卡 +${parseInt(s.extra, 10)}`);
+                tip = `家乡工人 ${b} 个 = ${bits.join(' + ')}；正在施工 ${busy} 个，空闲 ${free} 个；` +
+                      `研究位 ${l} 个，在做研究 ${labBusy} 个，空闲 ${labFree} 个`;
+            } else {
+                tip = `${label}：${b} 个工人在施工（含建筑与英雄升级），${l} 个研究员在做研究`;
+            }
+            const bCls = free > 0 ? ' upg-free' : '';
+            const lCls = labFree > 0 ? ' upg-free' : '';
+            return `<span class="upg-staff" title="${tip}">` +
+                   `<b>${label}</b> <span class="upg-wnum${bCls}">工人 ${b}</span> · ` +
+                   `<span class="upg-lnum${lCls}">研究 ${l}</span></span>`;
+        }
+
+        function thClassOf(th) {
+            th = parseInt(th, 10) || 0;
+            return th >= 16 ? 'th-level-max' :
+                   th >= 12 ? 'th-level-high' :
+                   th >= 7 ? 'th-level-mid' :
+                   th > 0 ? 'th-level-low' : 'th-level-0';
+        }
+
+        // 常驻查询会把大本营等级写回库；这里用查询结果把列表里的「当前本」同步成最新值
+        function syncRaisingTHCell(tr, thv) {
+            const badge = tr.querySelector('td .th-badge');
+            if (badge && badge.textContent.trim() !== String(thv)) {
+                badge.textContent = thv;
+                badge.className = 'th-badge ' + thClassOf(thv);
+            }
+            const head = tr.querySelector('.raising-progress-head span:first-child');
+            if (head && head.firstChild && head.querySelector('b')) {
+                head.firstChild.nodeValue = thv + ' → ';
+            }
+        }
+
+        async function decorateRaisingUpgrades() {
+            const tbody = document.getElementById('raisingTableBody');
+            if (!tbody) return;
+            const rows = await fetchRaisingUpgrades();
+            // 先清掉旧的第二行，避免重复叠加
+            tbody.querySelectorAll('tr.upg-row').forEach(tr => tr.remove());
+            tbody.querySelectorAll('tr[data-rid]').forEach(tr => {
+                const rid = tr.getAttribute('data-rid');
+                const data = rows ? rows[rid] : null;
+                const html = upgLineHtml(data, rid);
+                const thv = data ? (parseInt(data.townHall, 10) || 0) : 0;
+                if (thv > 0) syncRaisingTHCell(tr, thv);
+                const tr2 = document.createElement('tr');
+                tr2.className = 'upg-row';
+                tr2.setAttribute('data-rid', rid);
+                tr2.innerHTML = `<td colspan="9"><div class="upg-line">${html}</div></td>`;
+                tr.insertAdjacentElement('afterend', tr2);
+            });
+            bindRaisingTrapClicks(tbody);
+            updateRaisingIdleBar(rows);
+            scheduleTrapExpiry(rows);
+        }
+
+        // 手动陷阱到了完工时间就自动重绘一次，把它从「升级中」摘掉
+        let trapExpireTimer = null;
+        function scheduleTrapExpiry(rows) {
+            if (trapExpireTimer) { clearTimeout(trapExpireTimer); trapExpireTimer = null; }
+            if (!rows) return;
+            let next = 0;
+            Object.keys(rows).forEach(rid => {
+                (rows[rid].ups || []).forEach(u => {
+                    if (u.manual && u.finishAt && (!next || u.finishAt < next)) next = u.finishAt;
+                });
+            });
+            if (!next) return;
+            const delay = Math.max(15000, Math.min(next - Date.now() + 1500, 30 * 60 * 1000));
+            trapExpireTimer = setTimeout(() => { decorateRaisingUpgrades(); }, delay);
+        }
+
+        // 第二行里「＋陷阱」和手动登记的陷阱图标都点开登记弹窗
+        function bindRaisingTrapClicks(tbody) {
+            if (tbody.dataset.trapBound === '1') return;
+            tbody.dataset.trapBound = '1';
+            tbody.addEventListener('click', (e) => {
+                const hit = e.target.closest('.upg-trap-add, .upg-chip.upg-manual');
+                if (!hit) return;
+                const tr = hit.closest('tr[data-rid]');
+                if (!tr) return;
+                openTrapModal(tr.getAttribute('data-rid'),
+                              parseInt(hit.getAttribute('data-world') || '0', 10) || 0);
+            });
+        }
+
+        // ------- 手动登记陷阱（上游识别不到陷阱） -------
+        let trapCatalogCache = null, trapRid = null, trapItems = [], trapModalBound = false;
+
+        async function loadTrapCatalog() {
+            if (trapCatalogCache) return trapCatalogCache;
+            try {
+                const r = await fetch(COC_PANEL_BASE + '/api/trap_catalog', { cache: 'no-store' });
+                if (r.ok) { const j = await r.json(); trapCatalogCache = (j && j.items) || []; }
+            } catch (e) { trapCatalogCache = []; }
+            return trapCatalogCache;
+        }
+
+        async function loadTrapItems(rid) {
+            try {
+                const r = await fetch(COC_PANEL_BASE + '/api/manual_traps', { cache: 'no-store' });
+                if (r.ok) { const j = await r.json(); return (((j && j.traps) || {})[String(rid)]) || []; }
+            } catch (e) {}
+            return [];
+        }
+
+        async function saveTrapItems() {
+            try {
+                const r = await fetch(COC_PANEL_BASE + '/api/manual_traps', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id: String(trapRid), traps: trapItems }),
+                });
+                if (!r.ok) throw new Error('http ' + r.status);
+                return true;
+            } catch (e) {
+                showToast('保存失败：查询面板没连上', 'error');
+                return false;
+            }
+        }
+
+        function trapFinishText(ms) {
+            const t = parseInt(ms, 10) || 0;
+            if (!t) return '';
+            const d = new Date(t);
+            const pad = n => String(n).padStart(2, '0');
+            const mins = Math.round((t - Date.now()) / 60000);
+            let rel = '';
+            if (mins > 0) {
+                const dd = Math.floor(mins / 1440);
+                const hh = Math.floor((mins % 1440) / 60);
+                const mm = mins % 60;
+                rel = '剩 ' + (dd ? dd + ' 天 ' : '') + (dd || hh ? hh + ' 时 ' : '') + mm + ' 分';
+            }
+            return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}${rel ? '（' + rel + '）' : ''}`;
+        }
+
+        // 剩余 天/时/分 → 完工毫秒时间戳（全空返回 0 = 不限时）
+        function trapRemainMs() {
+            const g = id => {
+                const v = parseInt((document.getElementById(id) || {}).value, 10);
+                return isNaN(v) || v < 0 ? 0 : v;
+            };
+            const mins = g('trapDays') * 1440 + g('trapHours') * 60 + g('trapMins');
+            return mins > 0 ? mins * 60000 : 0;
+        }
+
+        function updateTrapFinishPreview() {
+            const el = document.getElementById('trapFinishPreview');
+            if (!el) return;
+            const ms = trapRemainMs();
+            if (!ms) {
+                el.textContent = '全空表示不限时；到点会自动消失';
+                return;
+            }
+            el.textContent = '预计完工：' + trapFinishText(Date.now() + ms);
+        }
+
+        function renderTrapList() {
+            const box = document.getElementById('trapListBox');
+            if (!box) return;
+            if (!trapItems.length) {
+                box.innerHTML = '<div style="color:var(--text-muted);">还没有登记陷阱</div>';
+                return;
+            }
+            box.innerHTML = '<div style="margin-bottom:4px;">已登记：</div>' + trapItems.map((t, i) => {
+                const meta = (trapCatalogCache || []).find(x => String(x.id) === String(t.id)) || {};
+                const nm = meta.name || t.name || ('ID ' + t.id);
+                const w = meta.world === 'night' ? '夜世界' : '家乡';
+                const lv = parseInt(t.level, 10) || 0;
+                const fin = trapFinishText(t.finishAt);
+                return `<div style="display:flex;align-items:center;gap:10px;margin:4px 0;">
+                    <span>${nm} ${lv}→${lv + 1} · ${w}${fin ? ' · 完成 ' + fin : ' · 不限时'}</span>
+                    <button class="action-btn delete" data-trap-del="${i}" style="padding:2px 8px;">删除</button>
+                </div>`;
+            }).join('');
+            box.querySelectorAll('button[data-trap-del]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const i = parseInt(btn.getAttribute('data-trap-del'), 10);
+                    const back = trapItems.slice();
+                    trapItems.splice(i, 1);
+                    if (await saveTrapItems()) { renderTrapList(); decorateRaisingUpgrades(); }
+                    else { trapItems = back; }
+                });
+            });
+        }
+
+        function bindTrapModalOnce() {
+            if (trapModalBound) return;
+            trapModalBound = true;
+            const ov = document.getElementById('trapModalOverlay');
+            const close = () => ov.classList.remove('active');
+            document.getElementById('trapModalClose1').addEventListener('click', close);
+            document.getElementById('trapModalClose2').addEventListener('click', close);
+            ov.addEventListener('click', e => { if (e.target === ov) close(); });
+            document.getElementById('trapModalAdd').addEventListener('click', addTrapFromForm);
+            ['trapDays', 'trapHours', 'trapMins'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', updateTrapFinishPreview);
+            });
+        }
+
+        async function openTrapModal(rid, world) {
+            trapRid = String(rid);
+            bindTrapModalOnce();
+            // 顶部标题与信息条显示是哪个账号
+            const rowData = (idleRowsCache || {})[String(rid)] || {};
+            const mainTr = document.querySelector(`#raisingTableBody tr[data-rid="${rid}"]:not(.upg-row)`);
+            const seqEl = mainTr && mainTr.querySelector('input.seq-input');
+            const seq = (seqEl && seqEl.value) ? String(seqEl.value) : '';
+            const nm = rowData.name || (mainTr && mainTr.getAttribute('data-name')) || '';
+            const who = `${seq ? '序号 ' + seq : ''}${seq && nm ? ' · ' : ''}${nm}`;
+            const titleEl = document.getElementById('trapModalTitle');
+            if (titleEl) titleEl.textContent = '手动登记陷阱升级' + (who ? ' · ' + who : '');
+            const accEl = document.getElementById('trapAccountLine');
+            if (accEl) {
+                if (who) { accEl.style.display = 'block'; accEl.textContent = '账号：' + who; }
+                else { accEl.style.display = 'none'; accEl.textContent = ''; }
+            }
+            await loadTrapCatalog();
+            const list = (trapCatalogCache || []).filter(x => (world === 1 ? x.world === 'night' : x.world === 'home'));
+            const sel = document.getElementById('trapTypeSelect');
+            sel.innerHTML = (list.length ? list : (trapCatalogCache || [])).map(x =>
+                `<option value="${x.id}">${x.name}（${x.world === 'night' ? '夜世界' : '家乡'} · 最高 ${x.max || '-'}）</option>`
+            ).join('');
+            document.getElementById('trapLevelInput').value = '';
+            ['trapDays', 'trapHours', 'trapMins'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            updateTrapFinishPreview();
+            trapItems = await loadTrapItems(rid);
+            renderTrapList();
+            document.getElementById('trapModalOverlay').classList.add('active');
+        }
+
+        async function addTrapFromForm() {
+            const sel = document.getElementById('trapTypeSelect');
+            const lvEl = document.getElementById('trapLevelInput');
+            const tid = sel && sel.value;
+            if (!tid) { showToast('请先选陷阱类型', 'error'); return; }
+            const lv = parseInt(lvEl.value, 10);
+            if (isNaN(lv) || lv < 0) { showToast('等级填当前等级（非负整数），例如 13 表示 13→14', 'error'); return; }
+            const remain = trapRemainMs();
+            const finishAt = remain ? Date.now() + remain : 0;
+            if (trapItems.some(t => String(t.id) === String(tid) && (parseInt(t.level, 10) || 0) === lv)) {
+                showToast('这条陷阱已经登记过了', 'info');
+                return;
+            }
+            trapItems.push({ id: String(tid), level: lv, finishAt });
+            if (!(await saveTrapItems())) { trapItems.pop(); return; }
+            lvEl.value = '';
+            ['trapDays', 'trapHours', 'trapMins'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = '';
+            });
+            updateTrapFinishPreview();
+            renderTrapList();
+            decorateRaisingUpgrades();
+        }
+
+        // 顶部汇总：空闲工人 / 研究员 / 学徒 / 助手 / 战宠，一律渲染成可点击的序号方块
+        // 左键 = 快速登记陷阱，右键 = 标记已查验（存 localStorage，刷新后仍在）
+        const IDLE_CHECK_KEY = 'coc_idle_checked_v1';
+        let idleRowsCache = null;
+
+        function idleCheckedMap() {
+            try { return JSON.parse(localStorage.getItem(IDLE_CHECK_KEY) || '{}') || {}; } catch (e) { return {}; }
+        }
+
+        function idleCheckedSet(rid, on) {
+            const d = idleCheckedMap();
+            if (on) d[String(rid)] = Date.now(); else delete d[String(rid)];
+            try { localStorage.setItem(IDLE_CHECK_KEY, JSON.stringify(d)); } catch (e) {}
+        }
+
+        // 右键打勾的提示音（WebAudio 合成，无需音频文件）
+        function playIdleTick(on) {
+            try {
+                const AC = window.AudioContext || window.webkitAudioContext;
+                if (!AC) return;
+                if (!window.__idleAC) window.__idleAC = new AC();
+                const ac = window.__idleAC;
+                if (ac.state === 'suspended') ac.resume();
+                const t0 = ac.currentTime;
+                const o = ac.createOscillator();
+                const g = ac.createGain();
+                o.type = 'triangle';
+                o.frequency.setValueAtTime(on ? 880 : 560, t0);
+                if (on) o.frequency.exponentialRampToValueAtTime(1320, t0 + 0.09);
+                else o.frequency.exponentialRampToValueAtTime(420, t0 + 0.12);
+                g.gain.setValueAtTime(0.0001, t0);
+                g.gain.exponentialRampToValueAtTime(0.14, t0 + 0.012);
+                g.gain.exponentialRampToValueAtTime(0.0001, t0 + (on ? 0.16 : 0.13));
+                o.connect(g); g.connect(ac.destination);
+                o.start(t0); o.stop(t0 + 0.2);
+            } catch (e) {}
+        }
+
+        function idleChipHtml(it, cls, mode) {
+            const extra = it.free > 1 ? `<span class="n">×${it.free}</span>` : '';
+            const ck = idleCheckedMap()[String(it.rid)];
+            const when = ck ? new Date(ck) : null;
+            const hhmm = when ? String(when.getHours()).padStart(2, '0') + ':' + String(when.getMinutes()).padStart(2, '0') : '';
+            // trap = 左键登记陷阱；jump = 左键跳到该账号那一行
+            const howto = mode === 'trap' ? '左键登记陷阱 · 右键标记已查验'
+                                         : '左键跳转到该账号行 · 右键标记已查验';
+            const tip = (ck ? `已查验 ${hhmm} · ` : '') + it.tip + `（${howto}）`;
+            const cls2 = mode === 'trap' ? ' idle-trapable' : (mode === 'jump' ? ' idle-jumpable' : '');
+            const attr = mode === 'trap' ? ' data-idle-trap="1"' : (mode === 'jump' ? ' data-idle-jump="1"' : '');
+            return `<span class="idle-chip ${cls || ''}${ck ? ' checked' : ''}${cls2}" ` +
+                   `data-idle-rid="${it.rid}"${attr} title="${tip}">` +
+                   `${ck ? '<span class="ok">✓</span>' : ''}${it.seq}${extra}</span>`;
+        }
+
+        function idleLineHtml(label, items, cls, mode) {
+            const body = items.length
+                ? `<span class="idle-group">${items.map(x => idleChipHtml(x, cls, mode)).join('')}</span>`
+                : '<span class="idle-none">无</span>';
+            return `<div class="idle-line"><span class="idle-k">${label} · ${items.length} 个账号</span>${body}</div>`;
+        }
+
+        // 顶部右侧「手动刷新核验」：只重读本地缓存快照，不重新打上游；点一次就把打勾全部恢复成未打勾
+
+        function ensureIdleRefreshBtn(side) {
+            let btn = side.querySelector('.idle-refresh');
+            if (!btn) {
+                btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = 'idle-refresh';
+                btn.title = '按最新缓存重新核验一遍（不重新查上游），并把已查验的勾选全部恢复';
+                btn.addEventListener('click', e => { e.stopPropagation(); manualRefreshRaising(); });
+                side.appendChild(btn);
+            }
+            paintIdleRefreshBtn(btn);
+            return btn;
+        }
+
+        function paintIdleRefreshBtn(btn) {
+            if (!btn) return;
+            const busy = !!window.__refreshBusy;
+            btn.innerHTML = busy
+                ? '<span>刷新中…</span><small>请稍等</small>'
+                : '<span>🔄 刷新核验</span><small>读缓存 · 重置勾选</small>';
+            btn.classList.toggle('busy', busy);
+            btn.disabled = busy;
+        }
+
+        function paintRefreshState(busy) {
+            window.__refreshBusy = !!busy;
+            const bar = document.getElementById('raisingIdleBar');
+            const btn = bar && bar.querySelector('.idle-refresh');
+            paintIdleRefreshBtn(btn);
+        }
+
+        async function manualRefreshRaising() {
+            if (window.__refreshBusy) return;
+            paintRefreshState(true);
+            // 核验一轮 → 勾选清空，重新从「未查验」开始
+            try { localStorage.removeItem(IDLE_CHECK_KEY); } catch (e) {}
+            try {
+                await decorateRaisingUpgrades();
+                showToast('已按最新缓存重新核验，勾选已重置', 'success');
+            } catch (e) {
+                showToast('刷新失败：' + e.message, 'error');
+            } finally {
+                paintRefreshState(false);
+            }
+        }
+
+        // ==================== 活动完成记录（手动勾） ====================
+        let actState = null, actModalBound = false;
+
+        async function loadActState() {
+            try {
+                const r = await fetch(COC_PANEL_BASE + '/api/activities', { cache: 'no-store' });
+                if (r.ok) {
+                    const j = await r.json();
+                    actState = { items: j.items || [], done: j.done || {} };
+                }
+            } catch (e) { if (!actState) actState = { items: [], done: {} }; }
+            return actState;
+        }
+
+        function actAccounts() {
+            const out = [];
+            document.querySelectorAll('#raisingTableBody tr[data-rid]:not(.upg-row)').forEach(tr => {
+                const rid = tr.getAttribute('data-rid');
+                const seqEl = tr.querySelector('input.seq-input');
+                const d = (idleRowsCache || {})[rid] || {};
+                out.push({ rid, seq: (seqEl && seqEl.value) ? String(seqEl.value) : '—', name: d.name || '' });
+            });
+            out.sort((a, b) => (parseInt(a.seq, 10) || 999) - (parseInt(b.seq, 10) || 999));
+            return out;
+        }
+
+        function renderActModal() {
+            const box = document.getElementById('actListBox');
+            if (!box) return;
+            const st = actState || { items: [], done: {} };
+            const accs = actAccounts();
+            if (!st.items.length) {
+                box.innerHTML = '<div class="act-empty">还没有活动：上面填名称，点「＋ 新增活动」就行</div>';
+                return;
+            }
+            box.innerHTML = st.items.map(a => {
+                const m = st.done[a.id] || {};
+                const total = accs.length || 0;
+                const n = accs.filter(x => m[x.rid]).length;
+                const pct = total ? Math.round(n * 100 / total) : 0;
+                const full = total > 0 && n === total;
+                const chips = accs.map(x =>
+                    `<span class="act-chip${m[x.rid] ? ' done' : ''}" data-act="${a.id}" data-rid="${x.rid}" ` +
+                    `title="序号 ${x.seq}${x.name ? ' ' + x.name : ''} · 点一下切换完成状态">${x.seq}</span>`).join('');
+                return `<div class="act-row">
+                    <div class="act-head">
+                        <span class="act-name">${a.name}</span>
+                        <span class="act-bar"><i style="width:${pct}%"></i></span>
+                        <span class="act-count${full ? ' full' : ''}">${n}/${total}${full ? ' ✓ 全部完成' : ''}</span>
+                        <button class="act-btn" data-act-fill="${a.id}" title="把当前所有起号都标成已完成">全选</button>
+                        <button class="act-btn" data-act-reset="${a.id}" title="清空这个活动的所有勾选">清空</button>
+                        <button class="act-btn danger" data-act-del="${a.id}" title="删除活动及其记录">删除</button>
+                    </div>
+                    <div class="act-chips">${chips || '<span class="act-empty">列表里没有起号</span>'}</div>
+                </div>`;
+            }).join('');
+        }
+
+        async function actPost(body) {
+            try {
+                const r = await fetch(COC_PANEL_BASE + '/api/activities', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(body),
+                });
+                const j = await r.json().catch(() => ({}));
+                if (!r.ok || !j.ok) { showToast(j.error || '保存失败', 'error'); return false; }
+                actState = { items: j.items || [], done: j.done || {} };
+                renderActModal();
+                return true;
+            } catch (e) {
+                showToast('保存失败：查询面板没连上', 'error');
+                return false;
+            }
+        }
+
+        function bindActModalOnce() {
+            if (actModalBound) return;
+            actModalBound = true;
+            const ov = document.getElementById('actModalOverlay');
+            const close = () => ov.classList.remove('active');
+            document.getElementById('actModalClose').addEventListener('click', close);
+            document.getElementById('actModalClose2').addEventListener('click', close);
+            ov.addEventListener('click', e => { if (e.target === ov) close(); });
+            document.getElementById('actAddBtn').addEventListener('click', async () => {
+                const el = document.getElementById('actNewName');
+                const name = (el.value || '').trim();
+                if (!name) { showToast('先填活动名称', 'error'); return; }
+                if (await actPost({ op: 'add', name })) { el.value = ''; showToast('已新增活动', 'success'); }
+            });
+            document.getElementById('actNewName').addEventListener('keydown', e => {
+                if (e.key === 'Enter') document.getElementById('actAddBtn').click();
+            });
+            document.getElementById('actListBox').addEventListener('click', async e => {
+                const chip = e.target.closest('.act-chip');
+                if (chip) {
+                    const wasDone = chip.classList.contains('done');
+                    if (await actPost({ op: 'toggle', id: chip.getAttribute('data-act'), rid: chip.getAttribute('data-rid') })) {
+                        playIdleTick(!wasDone);   // 勾上 = 上扬音，取消 = 下沉音
+                    }
+                    return;
+                }
+                const del = e.target.closest('[data-act-del]');
+                if (del) {
+                    const aid = del.getAttribute('data-act-del');
+                    const a = ((actState && actState.items) || []).find(x => x.id === aid);
+                    const okDel = await showConfirm(
+                        `删除活动「${a ? a.name : ''}」和它的全部勾选记录？删掉后无法恢复。`,
+                        { title: '删除活动', okText: '删除', danger: true });
+                    if (!okDel) return;
+                    await actPost({ op: 'del', id: aid });
+                    return;
+                }
+                const fill = e.target.closest('[data-act-fill]');
+                if (fill) {
+                    if (await actPost({ op: 'fill', id: fill.getAttribute('data-act-fill'),
+                                        rids: actAccounts().map(x => x.rid) })) {
+                        playIdleTick(true);
+                    }
+                    return;
+                }
+                const rst = e.target.closest('[data-act-reset]');
+                if (rst) {
+                    const aid = rst.getAttribute('data-act-reset');
+                    const a = ((actState && actState.items) || []).find(x => x.id === aid);
+                    const okRst = await showConfirm(
+                        `把「${a ? a.name : ''}」的勾选全部清空？`,
+                        { title: '清空勾选', okText: '清空' });
+                    if (!okRst) return;
+                    if (await actPost({ op: 'reset', id: aid })) playIdleTick(false);
+                }
+            });
+        }
+
+        async function openActModal() {
+            bindActModalOnce();
+            await loadActState();
+            renderActModal();
+            document.getElementById('actModalOverlay').classList.add('active');
+        }
+
+        // 左键跳到某个账号所在的主行（滚到视野里 + 绿色闪一下）
+        function jumpToRaisingRow(rid) {
+            const tr = document.querySelector(`#raisingTableBody tr[data-rid="${rid}"]:not(.upg-row)`);
+            if (!tr) return;
+            let sc = tr.closest('.modal-overlay');
+            if (!sc || sc.scrollHeight <= sc.clientHeight + 4) {
+                // 兜底：向上找最近一个真能滚的祖先
+                let p = tr.parentElement;
+                while (p && p !== document.body && p.scrollHeight <= p.clientHeight + 4) p = p.parentElement;
+                if (p && p !== document.body) sc = p;
+            }
+            if (sc) {
+                const top = tr.getBoundingClientRect().top - sc.getBoundingClientRect().top + sc.scrollTop - 70;
+                sc.scrollTop = Math.max(0, top);
+            }
+            tr.classList.remove('idle-flash');
+            void tr.offsetWidth;      // 强制重排，连续点同一个也能重播动画
+            tr.classList.add('idle-flash');
+            setTimeout(() => tr.classList.remove('idle-flash'), 1800);
+        }
+
+        function updateRaisingIdleBar(rows) {
+            const bar = document.getElementById('raisingIdleBar');
+            if (!bar) return;
+            if (!rows) { bar.style.display = 'none'; return; }
+            const idleW = [], idleL = [], idleP = [], idleA = [], idleAs = [];
+            // 只取主行（upg-row 是第二行，没有序号输入）
+            document.querySelectorAll('#raisingTableBody tr[data-rid]:not(.upg-row)').forEach(tr => {
+                const rid = tr.getAttribute('data-rid');
+                const d = rows[rid];
+                if (!d) return;
+                const seqEl = tr.querySelector('input.seq-input');
+                const seq = (seqEl && seqEl.value) ? String(seqEl.value) : '—';
+                const name = d.name || '';
+                const label2 = `序号 ${seq}` + (name ? ` ${name}` : '');
+                const s = (d.staff || {}).home || {};
+                if (s.builder_busy !== undefined) {
+                    const b = parseInt(s.builder, 10) || 0;
+                    const busy = parseInt(s.builder_busy, 10) || 0;
+                    const l = parseInt(s.lab, 10) || 0;
+                    const lb = parseInt(s.lab_busy, 10) || 0;
+                    if (b - busy > 0) {
+                        idleW.push({ rid, seq, free: b - busy,
+                                     tip: `${label2}：空闲建筑工人 ${b - busy} 个` });
+                    }
+                    if (l - lb > 0) {
+                        idleL.push({ rid, seq, free: l - lb,
+                                     tip: `${label2}：空闲研究员 ${l - lb} 个` });
+                    }
+                }
+                const H = d.helpers || {};
+                const busyKinds = (d.ups || []).map(u => u.helper).filter(Boolean);
+                const freeHelper = (h, kind) => h && (parseInt(h.lvl, 10) || 0) > 0 &&
+                    !(parseInt(h.timer, 10) || 0) && !(parseInt(h.cooldown, 10) || 0) &&
+                    busyKinds.indexOf(kind) < 0;
+                if (freeHelper(H.apprentice, 'apprentice')) {
+                    idleA.push({ rid, seq, free: 1,
+                                 tip: `${label2}：${H.apprentice.name || '建筑工人学徒'} Lv${H.apprentice.lvl} 空闲` });
+                }
+                if (freeHelper(H.assistant, 'assistant')) {
+                    idleAs.push({ rid, seq, free: 1,
+                                  tip: `${label2}：${H.assistant.name || '实验助手'} Lv${H.assistant.lvl} 空闲` });
+                }
+                // 战宠小屋：家乡固定 1 个战宠位，没在升战宠就算空闲
+                const hasVillage = (parseInt(s.huts, 10) || 0) + (parseInt(s.bob, 10) || 0) > 0;
+                const pets = (d.ups || []).filter(u => String(u.cat || '').indexOf('战宠') >= 0);
+                if (hasVillage && !pets.length) {
+                    idleP.push({ rid, seq, free: 1, tip: `${label2}：战宠小屋空闲` });
+                }
+            });
+            idleRowsCache = rows;
+            bar.style.display = 'flex';
+            if (!bar.dataset.bound) {
+                bar.dataset.bound = '1';
+                // 左键：空闲工人 → 快速登记陷阱；其它行 → 跳转到该账号那一行并闪一下
+                bar.addEventListener('click', e => {
+                    if (e.target.closest('.idle-act')) { openActModal(); return; }
+                    const chip = e.target.closest('.idle-chip');
+                    if (!chip) return;
+                    const rid = chip.getAttribute('data-idle-rid');
+                    if (!rid) return;
+                    if (chip.getAttribute('data-idle-trap') === '1') { openTrapModal(rid, 0); return; }
+                    if (chip.getAttribute('data-idle-jump') === '1') jumpToRaisingRow(rid);
+                });
+                // 右键：标记 / 取消「已查验」
+                bar.addEventListener('contextmenu', e => {
+                    const chip = e.target.closest('.idle-chip');
+                    if (!chip) return;
+                    e.preventDefault();
+                    const rid = chip.getAttribute('data-idle-rid');
+                    if (!rid) return;
+                    const on = !idleCheckedMap()[String(rid)];
+                    idleCheckedSet(rid, on);
+                    playIdleTick(on);
+                    if (idleRowsCache) updateRaisingIdleBar(idleRowsCache);
+                });
+            }
+            const sideHtml = '<div class="idle-side"><div class="idle-side-in">' +
+                '<button type="button" class="idle-act" title="手动记录每个号的活动完成情况">' +
+                '🎯 活动记录<small>手动勾完成</small></button>' +
+                '<button type="button" class="idle-dev" onclick="openDevTaskModal()" ' +
+                'title="手动记录每台设备在干什么：出租 / 做活动 / 起号中 / 空闲">' +
+                '🗂 设备记录<small>手动记占用</small></button>' +
+                '</div></div>';
+            if (!idleW.length && !idleL.length && !idleA.length && !idleAs.length && !idleP.length) {
+                bar.innerHTML = '<div class="idle-lines"><span style="color:#22c55e;">全部建筑工人、研究员、学徒、助手、战宠位都在忙</span></div>'
+                              + sideHtml;
+                ensureIdleRefreshBtn(bar.querySelector('.idle-side-in'));
+                return;
+            }
+            bar.innerHTML = '<div class="idle-lines">' +
+                idleLineHtml('空闲工人', idleW, '', 'trap') +
+                idleLineHtml('空闲研究员', idleL, '', 'jump') +
+                idleLineHtml('空闲战宠', idleP, 'idle-pet', 'jump') +
+                idleLineHtml('空闲学徒', idleA, 'idle-help', 'jump') +
+                idleLineHtml('空闲助手', idleAs, 'idle-help', 'jump') +
+                '</div>' + sideHtml;
+            ensureIdleRefreshBtn(bar.querySelector('.idle-side-in'));
         }
 
         async function loadRaisingAccounts() {
@@ -1585,6 +2967,8 @@
             const tbody = document.getElementById('raisingTableBody');
             if (accounts.length === 0) {
                 tbody.innerHTML = '<tr><td colspan="9" class="empty-row">暂无起号数据</td></tr>';
+                const bar = document.getElementById('raisingIdleBar');
+                if (bar) bar.style.display = 'none';
                 return;
             }
 
@@ -1613,7 +2997,7 @@
                         </div>`;
                 }
                 return `
-                    <tr>
+                    <tr data-rid="${acc.id}">
                         <td><input class="seq-input" type="number" min="0" step="1"
                                    value="${(acc.raising_seq === null || acc.raising_seq === undefined) ? '' : acc.raising_seq}"
                                    data-id="${acc.id}"
@@ -1622,7 +3006,7 @@
                                    title="可自定义序号，但不能与其他起号重复；留空则按设备号排序"
                                    onchange="updateRaisingSeq(this)"
                                    onkeydown="if(event.key==='Enter'){this.blur();}"></td>
-                        <td><span class="badge ${acc.owner_type === '本人' ? 'badge-self' : 'badge-friend'}">${acc.owner_type || '-'}</span> <span class="badge ${acc.platform === 'QQ' ? 'badge-qq' : 'badge-wx'}">${acc.platform || '-'}</span><div style="font-size:11px;color:var(--text-muted);margin-top:2px;">${acc.owner_name || ''}</div></td>
+                        <td><span class="badge ${acc.owner_type === '本人' ? 'badge-self' : 'badge-friend'}">${acc.owner_type || '-'}</span> <span class="badge ${acc.platform === 'QQ' ? 'badge-qq' : 'badge-wx'}">${acc.platform || '-'}</span></td>
                         <td style="font-weight:600;">${acc.account_name || '-'}</td>
                         <td style="color:var(--text-secondary);">${acc.binding_detail || '-'}</td>
                         <td style="font-family:monospace;font-size:12px;color:var(--info);">${acc.player_tag || '-'}</td>
@@ -1638,6 +3022,9 @@
                     </tr>
                 `;
             }).join('');
+
+            // 每行下面补一条「升级中」的建筑图标
+            decorateRaisingUpgrades();
 
             // 更新目标等级筛选选项
             const uniqueTargets = [...new Set(accounts.map(a => a.target_th_level).filter(Boolean))].sort((a, b) => a - b);
@@ -1717,6 +3104,21 @@
         }
 
         let detailCurrentId = null;
+        let detailTag = '';
+        let detailAuth = null;
+        let detailRow = null;
+
+        // 查询面板地址：默认本机 5084；要改就 localStorage.setItem('coc_panel_base','http://x.x.x.x:5084')
+        const COC_PANEL_BASE = (function () {
+            try {
+                const v = localStorage.getItem('coc_panel_base');
+                if (v) return v;
+            } catch (e) {}
+            // 线上：面板和主站同一个容器，挂在 /panel；本机开发才用 5084
+            const h = location.hostname;
+            if (h === '127.0.0.1' || h === 'localhost') return 'http://127.0.0.1:5084';
+            return '/panel';
+        })();
 
         function toggleDetailPassword() {
             const inp = document.getElementById('detailQueryPassword');
@@ -1724,39 +3126,147 @@
             if (!inp || !btn) return;
             const show = inp.type === 'password';
             inp.type = show ? 'text' : 'password';
-            btn.textContent = show ? '🙈 隐藏' : '👁 显示';
+            btn.textContent = show ? '🙈' : '👁';
+            btn.title = show ? '隐藏' : '显示';
+        }
+
+        function detailBarHTML() {
+            return `<div class="rd-bar">
+                <div class="rd-tag">玩家标签<b id="rdTag">—</b></div>
+                <input type="text" class="rd-in" id="detailQueryAccount" placeholder="查询账号" style="width:140px;">
+                <div class="rd-pw">
+                    <input type="password" class="rd-in" id="detailQueryPassword" placeholder="查询账号密码" style="width:160px;">
+                    <button type="button" class="rd-eye" id="detailPwdToggle" onclick="toggleDetailPassword()" title="显示">👁</button>
+                </div>
+                <button class="nav-btn primary" id="detailLockBtn" onclick="lockDetailPassword()" style="padding:6px 12px;">🔒 锁定</button>
+                <button class="nav-btn" onclick="refreshPanel()" style="padding:6px 12px;">↻ 刷新</button>
+                <span style="margin-left:auto;font-size:11.5px;color:var(--text-muted);">每小时 2 次手动刷新</span>
+            </div>`;
+        }
+
+        function detailHint(html) {
+            document.querySelectorAll('#raisingDetailContent .rd-hint').forEach(e => e.remove());
+            document.getElementById('rdFrameBox').style.display = 'none';
+            document.getElementById('raisingDetailContent')
+                .insertAdjacentHTML('beforeend', `<div class="rd-hint">${html}</div>`);
+        }
+
+        function closeRaisingDetail() {
+            document.getElementById('raisingDetailOverlay').classList.remove('active');
+            const f = document.getElementById('rdFrame');
+            if (f) f.src = 'about:blank';
+            document.getElementById('rdFrameBox').style.display = 'none';
+        }
+
+        function postDetailAuth() {
+            const f = document.getElementById('rdFrame');
+            if (!f || !f.contentWindow || !detailAuth) return;
+            const push = () => {
+                if (!detailAuth) return;
+                try {
+                    // 同源 iframe：直接调面板暴露的函数，最稳
+                    const w = f.contentWindow;
+                    if (w && typeof w.__cocAuth === 'function') {
+                        w.__cocAuth(detailAuth.account, detailAuth.password, detailTag);
+                        return true;
+                    }
+                } catch (e) {}
+                try {
+                    f.contentWindow.postMessage({
+                        type: 'coc-auth',
+                        account: detailAuth.account,
+                        password: detailAuth.password,
+                        tag: detailTag
+                    }, '*');
+                } catch (e) {}
+                return false;
+            };
+            // iframe 里的脚本可能还没执行完，连试几次；面板侧对重复授权做了去重
+            push();
+            [200, 700, 1600, 3000].forEach(ms => setTimeout(push, ms));
+        }
+
+        function refreshPanel() {
+            const f = document.getElementById('rdFrame');
+            if (!detailAuth || document.getElementById('rdFrameBox').style.display === 'none') {
+                showToast('面板还没连上，先锁定查询账号', 'error');
+                return;
+            }
+            f.contentWindow.postMessage({ type: 'coc-refresh' }, '*');
+            showToast('已请求刷新', 'info');
+        }
+
+        async function panelAlive() {
+            try {
+                const ctrl = new AbortController();
+                const t = setTimeout(() => ctrl.abort(), 1800);
+                const r = await fetch(COC_PANEL_BASE + '/api/ping', { signal: ctrl.signal });
+                clearTimeout(t);
+                return r.ok;
+            } catch (e) { return false; }
+        }
+
+        function connectPanel() {
+            const f = document.getElementById('rdFrame');
+            const box = document.getElementById('rdFrameBox');
+            document.querySelectorAll('#raisingDetailContent .rd-hint').forEach(e => e.remove());
+            box.style.display = 'block';
+            f.onload = () => postDetailAuth();
+            f.src = COC_PANEL_BASE + '/embed?embed=1&tag=' + encodeURIComponent(detailTag) + '&t=' + Date.now();
         }
 
         async function openRaisingDetail(id) {
             detailCurrentId = id;
-            document.getElementById('raisingDetailTitle').textContent = '';
-            document.getElementById('raisingDetailContent').innerHTML = `
-                <div style="display:flex; flex-direction:column; gap:24px; padding:24px 8px;">
-                    <div class="form-group">
-                        <label>查询账号</label>
-                        <input type="text" id="detailQueryAccount" placeholder="输入查询账号">
-                    </div>
-                    <div class="form-group">
-                        <label>查询账号密码</label>
-                        <div style="display:flex; gap:8px; align-items:center;">
-                            <input type="password" id="detailQueryPassword" placeholder="输入查询账号密码" style="flex:1;">
-                            <button type="button" class="nav-btn" id="detailPwdToggle" onclick="toggleDetailPassword()" style="flex-shrink:0;">👁 显示</button>
-                        </div>
-                    </div>
-                    <div style="display:flex; justify-content:center; margin-top:8px;">
-                        <button class="nav-btn primary" id="detailLockBtn" onclick="lockDetailPassword()">🔒 锁定账号密码</button>
-                    </div>
-                </div>`;
+            detailTag = '';
+            detailAuth = null;
+            detailRow = null;
+            const titleEl = document.getElementById('raisingDetailTitle');
+            const contentEl = document.getElementById('raisingDetailContent');
+            const box = document.getElementById('rdFrameBox');
+            const frame = document.getElementById('rdFrame');
+
+            titleEl.textContent = '起号详情 · 加载中…';
+            contentEl.innerHTML = detailBarHTML();
+            box.style.display = 'none';
+            frame.src = 'about:blank';
             document.getElementById('raisingDetailOverlay').classList.add('active');
-            // 回填已保存的账号密码（加密存储，接口返回明文）
+
+            let row = null;
+            let cred = { account: '', password: '' };
             try {
-                const res = await fetch(`/api/coc-credentials/${id}`);
-                if (res.ok) {
-                    const c = await res.json();
-                    document.getElementById('detailQueryAccount').value = c.account || '';
-                    document.getElementById('detailQueryPassword').value = c.password || '';
-                }
+                const r = await fetch(`/api/raising/${id}`);
+                if (r.ok) row = await r.json();
             } catch (e) {}
+            try {
+                const r = await fetch(`/api/coc-credentials/${id}`);
+                if (r.ok) cred = await r.json();
+            } catch (e) {}
+
+            detailRow = row;
+            const rawTag = ((row && row.player_tag) || '').trim();
+            detailTag = rawTag ? (rawTag[0] === '#' ? rawTag.toUpperCase() : '#' + rawTag.toUpperCase()) : '';
+
+            document.getElementById('detailQueryAccount').value = cred.account || '';
+            document.getElementById('detailQueryPassword').value = cred.password || '';
+            document.getElementById('rdTag').textContent = detailTag || '未绑定';
+
+            const name = (row && (row.account_name || row.account_id)) || '';
+            titleEl.textContent = '起号详情' + (name ? ' · ' + name : '') + (detailTag ? ' · ' + detailTag : '');
+
+            if (!detailTag) {
+                detailHint('这一行没有 <b>玩家标签</b>。先点「编辑」把玩家标签补上，回来就能查。');
+                return;
+            }
+            if (!cred.account || !cred.password) {
+                detailHint('这一行还没锁定 <b>查询账号</b>。上面填好账号密码后点「🔒 锁定」，面板会自动接上并开始查询。');
+                return;
+            }
+            if (!(await panelAlive())) {
+                detailHint('本机查询面板没启动。到 <b>coc-app</b> 文件夹双击 <b>启动.bat</b>（端口 5084），再点「↻ 刷新」。');
+                return;
+            }
+            detailAuth = { account: cred.account, password: cred.password };
+            connectPanel();
         }
 
         async function lockDetailPassword() {
@@ -1765,6 +3275,7 @@
             if (!account) { showToast('请先输入查询账号', 'error'); return; }
             if (!password) { showToast('请先输入查询账号密码', 'error'); return; }
             if (!detailCurrentId) { showToast('未获取到账号信息', 'error'); return; }
+            document.getElementById('detailLockBtn').disabled = true;
             try {
                 const res = await fetch(`/api/coc-credentials/${detailCurrentId}`, {
                     method: 'POST',
@@ -1772,10 +3283,23 @@
                     body: JSON.stringify({ account, password })
                 });
                 const d = await res.json();
-                if (res.ok) showToast('账号密码已锁定保存', 'success');
-                else showToast(d.error || '锁定失败', 'error');
+                if (!res.ok) { showToast(d.error || '锁定失败', 'error'); return; }
+                showToast('账号密码已锁定保存', 'success');
+                detailAuth = { account: account, password: password };
+                if (!detailTag) {
+                    detailHint('账号密码已保存。这一行还缺 <b>玩家标签</b>，补上后就能查。');
+                    return;
+                }
+                if (!(await panelAlive())) {
+                    detailHint('账号密码已保存。本机查询面板没启动，到 <b>coc-app</b> 双击 <b>启动.bat</b> 后再试。');
+                    return;
+                }
+                connectPanel();
             } catch (e) {
                 showToast('锁定失败：' + e.message, 'error');
+            } finally {
+                const b = document.getElementById('detailLockBtn');
+                if (b) b.disabled = false;
             }
         }
 
@@ -1804,7 +3328,41 @@
             document.getElementById('raisingEditTHLevel').value = acc.town_hall_level || 0;
             document.getElementById('raisingEditTargetTH').value = acc.target_th_level || '';
             document.getElementById('raisingEditLastLogin').value = acc.last_login_date || '';
+            // 临时工人月卡标记存在查询面板那边（不占主表字段）
+            const extraBox = document.getElementById('raisingEditExtraBuilder');
+            if (extraBox) extraBox.checked = false;
+            try {
+                const er = await fetch(COC_PANEL_BASE + '/api/extra_builder');
+                if (er.ok) {
+                    const ej = await er.json();
+                    if (extraBox) extraBox.checked = !!((ej && ej.extra) || {})[String(acc.id)];
+                }
+            } catch (e) { /* 面板没连上就按未勾选显示 */ }
             document.getElementById('raisingEditModalOverlay').classList.add('active');
+            // 用本次查询到的大本营等级覆盖输入框（保存后才会同步到账号主表）
+            fillRaisingTHFromQuery(acc.id, acc.town_hall_level || 0);
+        }
+
+        async function fillRaisingTHFromQuery(id, dbTh) {
+            const input = document.getElementById('raisingEditTHLevel');
+            const hint = document.getElementById('raisingTHHint');
+            if (hint) hint.textContent = '';
+            if (input) input.style.borderColor = '';
+            try {
+                const rows = await fetchRaisingUpgrades();
+                const r = rows && rows[String(id)];
+                const th = r ? (r.townHall || 0) : 0;
+                if (!th) return;
+                if (String(th) !== String(dbTh || 0)) {
+                    if (input) {
+                        input.value = th;
+                        input.style.borderColor = 'var(--warning, #f39c12)';
+                    }
+                    if (hint) hint.textContent = `已填入查询到的当前大本营等级 ${th} 本，点「保存并同步」写入账号主表`;
+                } else if (hint) {
+                    hint.textContent = `查询结果与当前一致：TH${th}`;
+                }
+            } catch (e) { /* 拿不到查询结果就保持原值 */ }
         }
 
         function closeRaisingEditModal() {
@@ -1866,6 +3424,15 @@
             });
 
             if (res.ok) {
+                // 临时工人月卡标记写查询面板（工人数 = 小屋 + 小博木屋 + 月卡）
+                try {
+                    const eb = document.getElementById('raisingEditExtraBuilder');
+                    await fetch(COC_PANEL_BASE + '/api/extra_builder', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ id: String(id), extra: (eb && eb.checked) ? 1 : 0 }),
+                    });
+                } catch (e) { /* 面板不在线不影响主表保存 */ }
                 showToast('起号数据已同步到账号主表');
                 closeRaisingEditModal();
                 await loadRaisingAccounts();
@@ -1905,6 +3472,109 @@
                 let msg = '操作失败';
                 try { const j = await res.json(); if (j && j.error) msg = j.error; } catch (e) {}
                 showToast(msg, 'error');
+            }
+        }
+
+        // ==================== 设备占用记录（手工台账，和起号完全独立） ====================
+        const DEVICE_STATUS_OPTS = ['空闲', '出租', '做活动', '起号中', '停用'];
+        let deviceRecordsCache = {};
+
+        function devNumOf(v) {
+            const m = String(v == null ? '' : v).match(/(\d+)/);
+            return m ? Number(m[1]) : 999;
+        }
+        function devLabelOf(v) {
+            const s = String(v == null ? '' : v).trim();
+            if (!s) return '';
+            return /^\d+$/.test(s) ? 'ACE' + s : s;
+        }
+        function devStatusCls(st) {
+            if (st === '出租') return 'st-rent';
+            if (st === '做活动') return 'st-act';
+            if (st === '起号中') return 'st-raise';
+            if (st === '停用') return 'st-off';
+            return 'st-idle';
+        }
+
+        function devRowHtml(dev, rec) {
+            const r = rec || {};
+            const st = r.status || '空闲';
+            const opts = DEVICE_STATUS_OPTS.map(o =>
+                '<option value="' + o + '"' + (o === st ? ' selected' : '') + '>' + o + '</option>').join('');
+            return '<tr data-dev="' + dev + '">' +
+                '<td class="dev-cell">' + dev + '</td>' +
+                '<td><select class="dev-status ' + devStatusCls(st) + '" data-dev="' + dev + '">' + opts + '</select></td>' +
+                '<td><input type="text" class="dev-note" data-dev="' + dev + '" value="' +
+                    String(r.note || '').replace(/"/g, '&quot;') + '" placeholder="例如：租给 xx 做部落竞赛 / 通灵活动"></td>' +
+                '<td><input type="date" class="dev-until" data-dev="' + dev + '" value="' + (r.until || '') + '"></td>' +
+                '<td class="dev-updated">' + (r.updated_at || '—') + '</td>' +
+                '<td><button class="act-btn dev-save" data-dev="' + dev + '">保存</button></td>' +
+                '</tr>';
+        }
+
+        async function openDevTaskModal() {
+            const ov = document.getElementById('devTaskOverlay');
+            const body = document.getElementById('devTaskBody');
+            body.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:16px;">加载中…</td></tr>';
+            ov.classList.add('active');
+            try {
+                const res = await fetch('/api/devices');
+                const d = await res.json();
+                deviceRecordsCache = (d && d.devices) || {};
+            } catch (e) {
+                deviceRecordsCache = {};
+            }
+            renderDevTable();
+            if (!body._bound) {
+                body._bound = true;
+                body.addEventListener('click', e => {
+                    const btn = e.target.closest('.dev-save');
+                    if (btn) saveDeviceRecord(btn.dataset.dev);
+                });
+                body.addEventListener('change', e => {
+                    const sel = e.target.closest('.dev-status');
+                    if (sel) sel.className = 'dev-status ' + devStatusCls(sel.value);
+                });
+            }
+        }
+
+        function renderDevTable() {
+            const body = document.getElementById('devTaskBody');
+            const keys = Object.keys(deviceRecordsCache);
+            const maxNum = keys.reduce((m, k) => Math.max(m, devNumOf(k)), 15);
+            const list = [];
+            for (let i = 1; i <= Math.max(15, maxNum); i++) list.push('ACE' + i);
+            keys.forEach(k => { const lab = devLabelOf(k); if (lab && list.indexOf(lab) < 0) list.push(lab); });
+            list.sort((a, b) => devNumOf(a) - devNumOf(b));
+            body.innerHTML = list.map(dev => devRowHtml(dev, deviceRecordsCache[dev])).join('');
+        }
+
+        function closeDevTaskModal() {
+            document.getElementById('devTaskOverlay').classList.remove('active');
+        }
+
+        async function saveDeviceRecord(dev) {
+            const tr = document.querySelector('#devTaskBody tr[data-dev="' + dev + '"]');
+            if (!tr) return;
+            const status = tr.querySelector('.dev-status').value;
+            const note = tr.querySelector('.dev-note').value.trim();
+            const until = tr.querySelector('.dev-until').value;
+            try {
+                const res = await fetch('/api/devices/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ device: dev, status: status, note: note, until: until }),
+                });
+                const j = await res.json();
+                if (!res.ok) throw new Error((j && j.error) || '保存失败');
+                deviceRecordsCache[dev] = j.record || { status: status, note: note, until: until };
+                tr.querySelector('.dev-updated').textContent = (deviceRecordsCache[dev].updated_at || '—');
+                playIdleTick(true);
+                showToast(dev + ' 已记录：' + status + (note ? ' · ' + note : ''), 'success', 2200);
+                loadLogs();
+            } catch (e) {
+                playIdleTick(false);
+                showToast(e.message || '保存失败', 'error');
             }
         }
 

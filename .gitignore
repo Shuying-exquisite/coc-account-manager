@@ -43,3 +43,17 @@ Thumbs.db
 *.tmp
 temp/
 tmp/
+
+# 运行时台账（含真实设备/活动记录，不进仓库）
+appmods/devices.json
+appmods/states/
+panel/devices.json
+
+# 面板运行时缓存（可按 prefetch_icons.py 重新生成）
+panel/icons_cache/
+panel/upstream/*
+!panel/upstream/catalog_index.json
+
+# 打包产物
+*.zip
+release/

@@ -164,6 +164,58 @@ button:active{transform:translateY(0)}
         return redirect('/login?next=' + path)
 
 
+def _mount_coc_panel(flask_app):
+    """把 COC 查询面板挂到 /panel 下 —— 不新起容器，和主站共用进程/会话。"""
+    import importlib.util
+    from werkzeug.middleware.dispatcher import DispatcherMiddleware
+
+    pdir = os.path.join(BASE_DIR, 'panel')
+    entry = os.path.join(pdir, 'app.py')
+    if not os.path.exists(entry):
+        print('[COC-WEB] 没找到 panel/app.py，跳过查询面板挂载', flush=True)
+        return None
+
+    os.environ['COC_PANEL_SERVER'] = '1'   # 面板自己不再回退到写死账号
+    if pdir not in sys.path:
+        sys.path.insert(0, pdir)
+
+    spec = importlib.util.spec_from_file_location('coc_panel', entry)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules['coc_panel'] = mod
+    spec.loader.exec_module(mod)
+    panel = mod.app
+
+    # 共用主站的登录态（同一个签名密钥 + 同一个 cookie）
+    panel.secret_key = flask_app.secret_key
+    panel.config['SESSION_COOKIE_NAME'] = flask_app.config.get('SESSION_COOKIE_NAME', 'session')
+    panel.config['SESSION_COOKIE_PATH'] = '/'
+
+    @panel.before_request
+    def _panel_guard():
+        from flask import session, request as _r, redirect, Response
+        if session.get('coc_auth') is True:
+            return None
+        if _r.path.startswith('/api/'):
+            return Response('{"error":"未登录"}', 401, {'Content-Type': 'application/json'})
+        return redirect('/login?next=' + _r.script_root + _r.path)
+
+    class _Mount(object):
+        def __init__(self, wsgi, prefix):
+            self.wsgi = wsgi
+            self.prefix = prefix
+
+        def __call__(self, environ, start_response):
+            # /panel 没带斜杠时，相对路径会错位，统一跳一下
+            if not environ.get('PATH_INFO'):
+                start_response('302 Found', [('Location', self.prefix + '/'), ('Content-Length', '0')])
+                return [b'']
+            return self.wsgi(environ, start_response)
+
+    flask_app.wsgi_app = DispatcherMiddleware(flask_app.wsgi_app, {'/panel': _Mount(panel, '/panel')})
+    print('[COC-WEB] 查询面板已挂载：/panel/', flush=True)
+    return panel
+
+
 def _wait_for_port(host, port, timeout=30):
     deadline = time.time() + timeout
     while time.time() < deadline:
@@ -651,12 +703,14 @@ def main():
                 conn.close()
                 return jsonify({'error': '起号记录不存在'}), 404
             # 结束起号时：清设备号（解锁）、大本营等级回填为目标等级、
-            # 最后登录时间记为结束当天（精确到日期 YYYY-MM-DD）。
+            # 最后登录时间记为结束当天（精确到日期 YYYY-MM-DD）；
+            # 同时释放这条绑定的查询账号（否则 cocxNN 会一直被占着，别的起号用不了）。
             _today = datetime.datetime.now().strftime('%Y-%m-%d')
             conn.execute(
                 'UPDATE accounts SET device_number = NULL, '
                 'town_hall_level = COALESCE(target_th_level, town_hall_level), '
-                'last_login_date = ? '
+                'last_login_date = ?, '
+                'query_account = NULL, query_password = NULL '
                 'WHERE id = ?', (_today, rid)
             )
             conn.commit()
@@ -684,10 +738,12 @@ def main():
                 'SELECT account_name FROM accounts WHERE id = ?', (rid,)
             )
             row = cur.fetchone()
-            # 取消起号：清设备号（解锁），最后登录时间记为取消当天（精确到日期）。
+            # 取消起号：清设备号（解锁），最后登录时间记为取消当天（精确到日期）；
+            # 同时释放绑定的查询账号，让 cocxNN 可以被别的起号重新锁定。
             _today = datetime.datetime.now().strftime('%Y-%m-%d')
             conn.execute(
-                'UPDATE accounts SET device_number = NULL, last_login_date = ? WHERE id = ?',
+                'UPDATE accounts SET device_number = NULL, last_login_date = ?, '
+                'query_account = NULL, query_password = NULL WHERE id = ?',
                 (_today, rid)
             )
             conn.commit()
@@ -820,6 +876,53 @@ def main():
     app_mod.get_statistics = _coc_get_statistics
 
     # ==================== 导出 JSON（替代 Excel 导出） ====================
+    def _export_panel_json(name):
+        # 面板侧数据（活动记录 / 手动陷阱 / 额外工人）存在 panel/*.json，不在 SQLite 里，
+        # 导出时必须一起带上，否则备份不完整。
+        import json as _json
+        for d in (os.path.join(BASE_DIR, 'panel'), os.path.join(BASE_DIR, '..', 'panel'), APPMODS_DIR):
+            p = os.path.join(d, name)
+            try:
+                if os.path.exists(p):
+                    with open(p, 'r', encoding='utf-8') as f:
+                        return _json.load(f)
+            except Exception:
+                continue
+        return None
+
+    def _build_export_payload():
+        conn = db_mod.get_db()
+
+        def _dump(sql):
+            try:
+                return [dict(r) for r in conn.execute(sql).fetchall()]
+            except Exception:
+                return []
+
+        accounts = _dump('SELECT * FROM accounts ORDER BY id')
+        rentals = _dump('SELECT * FROM account_rentals ORDER BY id')
+        metrics = _dump('SELECT * FROM monthly_metrics ORDER BY id')
+        logs = _dump('SELECT * FROM (SELECT * FROM operation_logs ORDER BY id DESC LIMIT 2000) ORDER BY id')
+        conn.close()
+
+        payload = {
+            'export_time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
+            'total_accounts': len(accounts),
+            'total_rentals': len(rentals),
+            'total_logs': len(logs),
+            'accounts': accounts,
+            'rentals': rentals,
+            'monthly_metrics': metrics,
+            'operation_logs': logs,
+            'panel': {
+                'activities': _export_panel_json('activities.json') or {'items': [], 'done': {}},
+                'manual_traps': _export_panel_json('manual_traps.json') or {},
+                'extra_builder': _export_panel_json('extra_builder.json') or {},
+                'devices': _export_panel_json('devices.json') or {'devices': {}},
+            },
+        }
+        return payload
+
     @app.route('/api/export/json/dialog', methods=['GET'])
     def api_export_json_dialog():
         # 弹出系统"另存为"对话框，让用户选择 JSON 保存位置。
@@ -848,30 +951,10 @@ def main():
 
     @app.route('/api/export/json/file', methods=['POST'])
     def api_export_json_file():
-        # 导出全部数据为 JSON：账号（含起号账号）、出租记录、月度指标。
+        # 导出全部数据为 JSON：账号（含起号账号）、出租记录、月度指标、操作日志、面板数据。
         try:
             import json as _json
-            conn = db_mod.get_db()
-
-            def _dump(sql):
-                try:
-                    return [dict(r) for r in conn.execute(sql).fetchall()]
-                except Exception:
-                    return []
-
-            accounts = _dump('SELECT * FROM accounts ORDER BY id')
-            rentals = _dump('SELECT * FROM account_rentals ORDER BY id')
-            metrics = _dump('SELECT * FROM monthly_metrics ORDER BY id')
-            conn.close()
-
-            payload = {
-                'export_time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                'total_accounts': len(accounts),
-                'total_rentals': len(rentals),
-                'accounts': accounts,
-                'rentals': rentals,
-                'monthly_metrics': metrics,
-            }
+            payload = _build_export_payload()
 
             data = request.get_json(force=True, silent=True) or {}
             out = data.get('path')
@@ -903,27 +986,7 @@ def main():
             from flask import Response
             from urllib.parse import quote
 
-            conn = db_mod.get_db()
-
-            def _dump(sql):
-                try:
-                    return [dict(r) for r in conn.execute(sql).fetchall()]
-                except Exception:
-                    return []
-
-            accounts = _dump('SELECT * FROM accounts ORDER BY id')
-            rentals = _dump('SELECT * FROM account_rentals ORDER BY id')
-            metrics = _dump('SELECT * FROM monthly_metrics ORDER BY id')
-            conn.close()
-
-            payload = {
-                'export_time': datetime.datetime.now().strftime('%Y-%m-%d %H:%M:%S'),
-                'total_accounts': len(accounts),
-                'total_rentals': len(rentals),
-                'accounts': accounts,
-                'rentals': rentals,
-                'monthly_metrics': metrics,
-            }
+            payload = _build_export_payload()
             body = _json.dumps(payload, ensure_ascii=False, indent=2)
             ts = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
             fname = '部落冲突账号_{}.json'.format(ts)
@@ -933,6 +996,67 @@ def main():
                 mimetype='application/json; charset=utf-8',
                 headers={'Content-Disposition': disp, 'Cache-Control': 'no-store'},
             )
+        except Exception:
+            return jsonify({'error': traceback.format_exc()}), 500
+
+    # ==================== 设备占用记录（手工台账，与起号无关） ====================
+    DEVICE_FILE = os.path.join(APPMODS_DIR, 'devices.json')
+
+    def _load_devices():
+        import json as _json
+        try:
+            with open(DEVICE_FILE, 'r', encoding='utf-8') as f:
+                d = _json.load(f) or {}
+        except Exception:
+            d = {}
+        if not isinstance(d, dict):
+            d = {}
+        if not isinstance(d.get('devices'), dict):
+            d['devices'] = {}
+        return d
+
+    @app.route('/api/devices', methods=['GET'])
+    def api_devices_get():
+        try:
+            d = _load_devices()
+            return jsonify({'devices': d.get('devices', {})})
+        except Exception:
+            return jsonify({'error': traceback.format_exc()}), 500
+
+    @app.route('/api/devices/save', methods=['POST'])
+    def api_devices_save():
+        # 一台设备一条记录：状态 + 占用说明（谁说、做什么活动）+ 预计结束日期
+        try:
+            import json as _json
+            data = request.get_json(silent=True) or {}
+            dev = str(data.get('device') or '').strip().upper()
+            if not dev:
+                return jsonify({'error': '设备号不能为空'}), 400
+            digits = ''.join(ch for ch in dev if ch.isdigit())
+            if not digits:
+                return jsonify({'error': '设备号格式应为 ACE1 … ACE15'}), 400
+            dev = 'ACE' + str(int(digits))
+            status = str(data.get('status') or '空闲').strip()[:12]
+            note = str(data.get('note') or '').strip()[:120]
+            until = str(data.get('until') or '').strip()[:10]
+            rec = {
+                'status': status,
+                'note': note,
+                'until': until,
+                'updated_at': datetime.datetime.now().strftime('%Y-%m-%d %H:%M'),
+            }
+            d = _load_devices()
+            d['devices'][dev] = rec
+            tmp = DEVICE_FILE + '.tmp'
+            with open(tmp, 'w', encoding='utf-8') as f:
+                _json.dump(d, f, ensure_ascii=False, indent=2)
+            os.replace(tmp, DEVICE_FILE)
+            try:
+                db_mod.log_operation('设备记录', 'device', None,
+                                     '{} → {}{}'.format(dev, status, (' / ' + note) if note else ''))
+            except Exception:
+                pass
+            return jsonify({'ok': True, 'device': dev, 'record': rec})
         except Exception:
             return jsonify({'error': traceback.format_exc()}), 500
 
@@ -1183,6 +1307,12 @@ def main():
                 app.jinja_loader = FileSystemLoader(_tpl_dir)
             except Exception:
                 pass
+        # 查询面板挂在 /panel（同一个容器、同一份登录态）
+        try:
+            _mount_coc_panel(app)
+        except Exception:
+            import traceback as _tb
+            print('[COC-WEB] 查询面板挂载失败：\n' + _tb.format_exc(), flush=True)
         try:
             from waitress import serve
             print('[COC-WEB] 服务已启动，监听 0.0.0.0:%d（已启用口令验证）' % _web_port, flush=True)

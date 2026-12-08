@@ -1,0 +1,989 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>玩家监控 · {{ tag }}</title>
+<link rel="stylesheet" href="static/fonts/noto-sc.css">
+<style>
+/* 设计令牌取自上游 :root */
+@font-face{font-family:Clash;src:url("static/fonts/Clash-Bold.ttf") format("truetype");font-weight:700;font-display:swap}
+@font-face{font-family:Clash;src:url("static/fonts/Clash-Regular.ttf") format("truetype");font-weight:400;font-display:swap}
+
+:root{
+  --background:214 45% 97%; --foreground:222 47% 11%;
+  --card:0 0% 100%; --border:214 26% 87%;
+  --muted:214 32% 93%; --muted-foreground:215 16% 44%;
+  --primary:212 90% 42%; --primary-foreground:0 0% 100%;
+  --accent:214 40% 92%; --input:214 26% 84%;
+  --radius:10px;
+  --warn:24 88% 48%; --ok:152 62% 36%;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  background:hsl(var(--background));
+  color:hsl(var(--foreground));
+  font-family:Clash,NotoSansSC,"PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15px;line-height:1.5;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 12px 72px}
+
+/* 顶栏 */
+.topbar{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;
+  padding:14px 18px 13px;display:flex;justify-content:space-between;align-items:flex-start;
+  gap:14px;flex-wrap:wrap;margin-bottom:12px}
+.pname{font-size:18px;font-weight:600;letter-spacing:.01em;display:flex;align-items:center;gap:8px}
+.pname .pen{color:hsl(var(--muted-foreground));font-size:13px;font-weight:400;opacity:.7}
+.pmeta{color:hsl(var(--muted-foreground));font-size:11.5px;margin-top:4px;
+  display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.pmeta .dot{opacity:.45}
+.pmeta b{color:hsl(var(--foreground));font-weight:600}
+.pact{display:flex;align-items:center;gap:10px}
+.btn-primary{background:hsl(var(--primary));color:hsl(var(--primary-foreground));border:0;
+  border-radius:8px;padding:7px 15px;font-size:13px;font-weight:500;cursor:pointer;
+  font-family:inherit;line-height:1.4}
+.btn-primary:hover:not(:disabled){filter:brightness(1.07)}
+.btn-primary:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:flex;background:hsl(var(--card));border:1px solid hsl(var(--border));
+  border-radius:8px;padding:2px}
+.seg span{padding:6px 14px;font-size:12.5px;color:hsl(var(--muted-foreground));
+  border-radius:6px;cursor:pointer;user-select:none;line-height:1.4}
+.seg span.on{background:hsl(var(--muted));color:hsl(var(--foreground));font-weight:600}
+
+/* 页签 */
+.tabs{display:flex;background:hsl(var(--muted));border-radius:10px;padding:4px;margin-bottom:12px}
+.tab{flex:1;text-align:center;padding:8px 0;font-size:13px;color:hsl(var(--muted-foreground));
+  border-radius:8px;cursor:pointer;user-select:none;transition:.15s;border:1px solid transparent}
+.tab.on{background:hsl(var(--card));color:hsl(var(--foreground));font-weight:600;
+  border-color:hsl(var(--border));box-shadow:0 1px 3px rgba(15,23,41,.09)}
+
+/* 卡片 */
+.sec{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:12px;
+  margin-bottom:12px;overflow:hidden}
+.sec>h2{margin:0;padding:11px 18px 10px;font-size:14px;font-weight:600;
+  border-bottom:1px solid hsl(var(--border)/.7);display:flex;align-items:baseline;gap:8px}
+.sec>h2 em{font-style:normal;color:hsl(var(--muted-foreground));font-weight:400;font-size:11px}
+
+/* 升级行 */
+.row{display:flex;align-items:center;gap:13px;padding:10px 18px;
+  border-bottom:1px solid hsl(var(--border)/.45)}
+.row:last-child{border-bottom:0}
+.ico{width:46px;height:46px;flex:0 0 46px;border-radius:9px;background:hsl(var(--muted)/.45);
+  display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden}
+.ico img{width:100%;height:100%;object-fit:contain;display:block}
+.ico .ph{font-size:13px;font-weight:600;color:hsl(var(--muted-foreground))}
+.ico .badge{position:absolute;left:0;bottom:0;background:rgba(15,23,41,.85);color:#fff;
+  font-size:10px;line-height:1;padding:2.5px 5px;border-radius:0 6px 0 7px;
+  font-variant-numeric:tabular-nums;font-weight:600;font-family:Clash,inherit}
+.row .body{flex:1;min-width:0}
+.row .name{font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.pill{font-size:11px;color:hsl(var(--primary));background:hsl(var(--primary)/.09);
+  border-radius:5px;padding:1.5px 7px;font-weight:600;white-space:nowrap;font-family:Clash,inherit}
+.row .meta{margin-top:2px;font-size:12px}
+.row .left{color:hsl(var(--warn));font-weight:600;font-variant-numeric:tabular-nums}
+.row .left.done{color:hsl(var(--ok))}
+.row .right{text-align:right;flex:0 0 auto;min-width:100px}
+.row .right .k{color:hsl(var(--muted-foreground));font-size:10.5px}
+.row .right .v{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 进度 */
+.ptop{padding:15px 18px}
+.bigbar{height:11px;background:hsl(var(--muted));border-radius:999px;overflow:hidden}
+.bigbar i{display:block;height:100%;border-radius:999px;
+  background:hsl(var(--primary));transition:width .4s}
+.chips{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.chips .dd{font-size:11.5px;color:hsl(var(--foreground));background:hsl(var(--card));
+  border:1px solid hsl(var(--border));border-radius:7px;padding:5px 11px}
+.chips .grow{flex:1}
+.chips .ghost{font-size:11.5px;color:hsl(var(--foreground));background:hsl(var(--card));
+  border:1px solid hsl(var(--border));border-radius:7px;padding:5px 12px;cursor:pointer;font-family:inherit}
+.plist{padding:4px 18px 14px}
+.prow{padding:9px 0;border-bottom:1px solid hsl(var(--border)/.45)}
+.prow:last-child{border-bottom:0}
+.prow .pn{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:5px}
+.prow .pn em{font-style:normal;color:hsl(var(--primary));font-variant-numeric:tabular-nums;font-family:Clash,inherit}
+.pbar{height:7px;background:hsl(var(--muted));border-radius:999px;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:999px;background:hsl(var(--primary))}
+.prow .pv{color:hsl(var(--muted-foreground));font-size:10.5px;margin-top:3px;font-variant-numeric:tabular-nums}
+
+/* 网格 */
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:7px;padding:12px 15px}
+.cell{display:flex;align-items:center;gap:9px;padding:6px 8px;border-radius:8px;
+  background:hsl(var(--muted)/.35);border:1px solid hsl(var(--border)/.5)}
+.cell .ci{width:30px;height:30px;flex:0 0 30px;border-radius:6px;background:hsl(var(--card));
+  display:flex;align-items:center;justify-content:center;overflow:hidden}
+.cell .ci img{width:100%;height:100%;object-fit:contain}
+.cell .ci .ph{font-size:11px;color:hsl(var(--muted-foreground))}
+.cell .cn{flex:1;min-width:0;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cell .cn s{display:block;text-decoration:none;color:hsl(var(--muted-foreground));font-size:10.5px}
+.cell .cv{font-size:12px;color:hsl(var(--primary));font-weight:600;
+  font-variant-numeric:tabular-nums;font-family:Clash,inherit}
+.cell .cv.up{color:hsl(var(--warn))}
+
+.err{background:hsl(0 72% 48%/.08);border:1px solid hsl(0 72% 48%/.28);color:hsl(0 72% 40%);
+  border-radius:10px;padding:11px 14px;margin-bottom:12px;font-size:12px;white-space:pre-wrap}
+.empty{color:hsl(var(--muted-foreground));text-align:center;padding:34px 0;font-size:12.5px}
+.logs{padding:10px 18px 14px;display:grid;gap:2px;font-size:11.5px;color:hsl(var(--muted-foreground))}
+.logs div{display:flex;gap:10px;padding:2px 0}
+.logs .ok{color:hsl(var(--ok))}
+.logs .bad{color:hsl(0 72% 48%)}
+
+/* ---- 我的进度（对齐上游） ---- */
+.sp{flex:1;min-width:4px}
+.tcard{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:14px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 12px -4px rgba(15,23,42,.10);
+  margin-bottom:12px;overflow:hidden}
+.tcard-h{padding:9px 14px;border-bottom:1px solid hsl(var(--border));
+  display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.t-ico{width:16px;height:16px;object-fit:contain;flex-shrink:0}
+.t-title{font-size:13px;font-weight:700;white-space:nowrap}
+.tsel{height:28px;max-width:130px;min-width:0;text-overflow:ellipsis;border-radius:999px;
+  border:1px solid hsl(var(--border));background:hsl(var(--card));padding:0 8px;
+  font-size:12px;font-weight:600;color:hsl(var(--foreground));outline:none;cursor:pointer;font-family:inherit}
+.tbtn{display:flex;align-items:center;gap:4px;height:28px;padding:0 10px;border-radius:999px;
+  border:1px solid hsl(var(--border));background:hsl(var(--card));font-size:12px;font-weight:600;
+  color:hsl(var(--foreground));cursor:pointer;flex-shrink:0;font-family:inherit}
+.tcard-b{display:flex;gap:16px;padding:14px;align-items:center}
+.t-th{width:92px;height:92px;object-fit:contain;flex-shrink:0;align-self:center}
+.t-right{flex:1;min-width:0}
+.ringwrap{display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.ring{position:relative;flex-shrink:0}
+.ring-t{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+.ring-t .rv{font-size:19px;font-weight:900;line-height:1;
+  font-variant-numeric:tabular-nums;font-family:Clash,inherit}
+.ring-t .rk{font-size:9px;color:hsl(var(--muted-foreground));margin-top:2px}
+.sbars{display:flex;flex-direction:column;gap:8px}
+.sbar{display:flex;align-items:center;gap:8px}
+.sb-ico{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.sb-name{font-size:11px;color:hsl(var(--foreground));width:62px;flex-shrink:0;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sb-track{flex:1;height:8px;border-radius:9px;background:hsl(var(--muted));overflow:hidden}
+.sb-track i{display:block;height:8px;border-radius:9px;
+  background:linear-gradient(90deg,#3b82f6,#1d4ed8);transition:width .4s ease}
+.sb-pct{font-size:11px;font-weight:700;width:34px;text-align:right;flex-shrink:0;
+  font-variant-numeric:tabular-nums;font-family:Clash,inherit}
+
+.pcard{background:hsl(var(--card));border:1px solid hsl(var(--border));border-radius:14px;
+  box-shadow:0 1px 2px rgba(15,23,42,.04),0 4px 12px -4px rgba(15,23,42,.10);
+  margin-bottom:12px;overflow:hidden}
+.pcard-h{display:flex;align-items:center;gap:6px;padding:10px 12px 8px}
+.ph-ico{width:18px;height:18px;object-fit:contain;flex-shrink:0}
+.ph-name{font-size:14px;font-weight:700;white-space:nowrap;color:hsl(var(--foreground))}
+.wsel{height:20px;padding:0 4px;border-radius:999px;background:hsl(var(--muted));font-size:11px;
+  font-weight:600;color:hsl(var(--foreground));border:1px solid hsl(var(--border));
+  outline:none;cursor:pointer;font-family:inherit}
+.ph-pct{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums;font-family:Clash,inherit}
+.ph-meta{display:flex;align-items:center;gap:3px;font-size:11px;
+  color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+.ct{width:11px;height:11px;object-fit:contain;display:inline-block;vertical-align:middle}
+.pcard-bar{margin:0 12px 8px;height:6px;border-radius:9px;background:hsl(var(--muted));
+  box-shadow:inset 0 1px 2px rgba(15,23,42,.08);overflow:hidden}
+.pcard-bar i{display:block;height:6px;border-radius:9px;transition:width .4s ease}
+.pgrid{border-top:1px solid hsl(var(--border))}
+.pgrow{display:grid;grid-template-columns:1fr 1fr}
+.pcell{padding:9px 12px;cursor:pointer;min-width:0}
+.pcell:hover{background:hsl(var(--muted))}
+.pc1{display:flex;align-items:center;gap:4px}
+.pc-name{font-size:12px;font-weight:600;color:hsl(var(--foreground));white-space:nowrap}
+.pc-cnt{font-size:11px;color:hsl(var(--muted-foreground));flex-shrink:0;
+  font-variant-numeric:tabular-nums}
+.pc-pct{font-size:12px;font-weight:700;flex-shrink:0;
+  font-variant-numeric:tabular-nums;font-family:Clash,inherit}
+.pc-ar{color:hsl(var(--muted-foreground));font-size:11px}
+.pc2{display:flex;align-items:center;gap:3px;margin-top:2px;font-size:10px;
+  color:hsl(var(--muted-foreground));font-variant-numeric:tabular-nums}
+
+/* ===== 村庄详情：照抄上游 VillageDetailsView / MyPanel Cat / PanelGrid ===== */
+.vwrap{display:flex;flex-direction:column;gap:10px}
+.vhead{display:flex;align-items:center;justify-content:space-between;padding:0 4px}
+.vtitle{font-size:12px;font-weight:500;color:hsl(var(--muted-foreground))}
+.vsub-h+.vgrid{margin-left:0}
+.vbtn{display:flex;align-items:center;gap:5px;border:0;background:none;padding:4px 8px;
+  border-radius:6px;font-size:12px;color:hsl(var(--primary));cursor:pointer;font-family:inherit}
+.vbtn:hover{background:hsl(var(--primary)/.06)}
+.vlist{display:flex;flex-direction:column;gap:10px}
+.vsec{border:1px solid hsl(var(--border)/.6);border-radius:8px;background:hsl(var(--card));
+  overflow:hidden}
+.vsec-h{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;
+  padding:8px 12px;border:0;background:none;text-align:left;cursor:pointer;font-family:inherit}
+.vsec-h:hover{background:hsl(var(--muted)/.4)}
+.vsec-l{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:500;
+  color:hsl(var(--foreground))}
+.vsec-n{font-size:12px;font-weight:400;color:hsl(var(--muted-foreground))}
+.vsec-up{border-radius:4px;background:hsl(38 92% 50%/.15);color:hsl(32 95% 44%);
+  padding:2px 6px;font-size:10px;white-space:nowrap}
+.vsec-r{display:flex;align-items:center;gap:6px}
+.vsec-t{font-size:10px;color:hsl(var(--muted-foreground))}
+.vsec-r svg{flex-shrink:0;color:hsl(var(--muted-foreground));transition:transform .15s}
+.vsec.open .vsec-r svg{transform:rotate(180deg)}
+
+.vgrid{display:grid;grid-template-columns:repeat(var(--vp-cols,16),minmax(0,1fr));
+  column-gap:var(--vp-gap,6px);row-gap:var(--vp-gap,6px);padding:0 8px 8px;min-width:0}
+.vtile{display:flex;flex-direction:column;align-items:center;padding:2px;min-width:0;
+  border-radius:6px;align-self:start}
+.vtile.up{background:hsl(38 92% 50%/.10)}
+.vpic{position:relative;display:block;width:100%;aspect-ratio:1;min-width:0;
+  border-radius:7px;background-size:cover;background-position:center;
+  background-color:color-mix(in srgb, var(--bg, #64748b) 24%, transparent);
+  background-image:var(--bgi,none);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--bg, #64748b) 55%, transparent)}
+.vpic{overflow:hidden}
+.vpic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.vpic[data-main="1"] img{transform:scale(1.27);transform-origin:center}
+.vpic[data-missing="1"]{background-image:none;background-color:hsl(var(--muted))}
+.vpic[data-missing="1"] img{filter:grayscale(1);opacity:1}
+.vpic[data-max="1"]::after{content:"";position:absolute;inset:0;z-index:30;
+  border:2px solid #facc15;border-radius:inherit;pointer-events:none;box-sizing:border-box}
+.vlv{position:absolute;right:1px;bottom:1px;z-index:12;border-radius:4px;background:#fbbf24;
+  color:#1c1917;font-size:11px;line-height:1.2;padding:0 3px;font-weight:700;
+  font-variant-numeric:tabular-nums;pointer-events:none}
+.vcnt{position:absolute;right:0;top:0;z-index:12;border-radius:3px;background:rgb(15 23 42/.88);
+  color:#fff;padding:2px 2px 1px;font-size:10px;line-height:1;font-weight:700;
+  font-variant-numeric:tabular-nums;pointer-events:none}
+.vtech{display:flex;flex-direction:column;gap:6px;padding-bottom:8px}
+.vsub{border:0;border-radius:0;opacity:1}
+.vsub-h{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;
+  padding:6px 12px;border:0;background:none;cursor:pointer;font-family:inherit;
+  font-size:12px;font-weight:500;color:hsl(var(--foreground))}
+.vsub-h:hover{background:hsl(var(--muted)/.35)}
+.vhero{display:grid;grid-template-columns:repeat(var(--vp-cols,16),minmax(0,1fr));
+  column-gap:var(--vp-gap,6px);row-gap:var(--vp-gap,6px);padding:0 8px 8px;align-items:start}
+.vhero>.vtile{grid-column:1}
+.vequip{grid-column:2 / -1;display:grid;
+  grid-template-columns:repeat(calc(var(--vp-cols,16) - 1),minmax(0,1fr));
+  column-gap:var(--vp-gap,6px);row-gap:var(--vp-gap,6px);align-items:start;min-width:0}
+.vequip-empty{font-size:11px;color:hsl(var(--muted-foreground))}
+/* 手机：英雄与其装备排成一行，装不下就换行，不再挤在 16 列里 */
+@media (max-width:640px){
+  .vhero{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;padding:0 8px 8px}
+  .vhero>.vtile{width:var(--vp-tile,44px);flex:0 0 auto}
+  .vequip{display:flex;flex-wrap:wrap;align-items:flex-start;gap:6px;flex:1 1 auto;min-width:0}
+  .vequip>.vtile{width:var(--vp-tile,44px);flex:0 0 auto}
+  .vlv{font-size:10px;padding:0 2px}
+}
+
+/* ===== 我的进度：子项详情（照抄上游 DetailView） ===== */
+.pcell{cursor:pointer;transition:background .12s}
+.pcell:hover{background:hsl(var(--muted))}
+.dcard{border:1px solid hsl(var(--border));border-radius:14px;background:hsl(var(--muted)/.55);overflow:hidden;margin-bottom:12px}
+.dhead{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid hsl(var(--border));background:hsl(var(--card))}
+.dback{border:0;background:transparent;cursor:pointer;font-size:18px;line-height:1;color:hsl(var(--muted-foreground));padding:0 4px;font-family:inherit}
+.dh-ico{width:16px;height:16px;object-fit:contain}
+.dh-card{font-size:12px;color:hsl(var(--muted-foreground))}
+.dh-sep{color:hsl(var(--border))}
+.dh-child{font-size:14px;font-weight:700}
+.dtabs{display:flex;gap:8px;padding:10px 12px}
+.dchip{flex:1;height:36px;border-radius:999px;border:1px solid hsl(var(--border));background:hsl(var(--card));
+  color:hsl(var(--muted-foreground));font-size:13px;font-weight:500;cursor:pointer;font-family:inherit}
+.dchip.on{border-color:#2563eb;background:#2563eb;color:#fff;font-weight:700}
+.dtotal{margin:0 12px 10px;padding:10px 12px;border-radius:10px;background:hsl(var(--muted));border:1px solid hsl(var(--border));
+  display:flex;flex-direction:column;gap:7px}
+.dt-line{display:flex;align-items:center;gap:6px;font-size:13px;flex-wrap:wrap}
+.dt-line img{width:16px;height:16px;object-fit:contain}
+.dt-line b{font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}
+.dcost{display:inline-flex;align-items:center;gap:3px;margin-left:2px}
+.dcost img{width:15px;height:15px;object-fit:contain}
+.dlist{padding:0 12px 12px}
+.ditem{border:1px solid hsl(var(--border));border-radius:12px;background:hsl(var(--card));padding:10px 12px;margin-bottom:8px}
+.dih{display:flex;align-items:center;gap:6px;margin-bottom:6px;flex-wrap:wrap}
+.di-ico{width:28px;height:28px;object-fit:contain;flex-shrink:0;border-radius:6px;background:#f5ded8}
+.di-name{font-size:14px;font-weight:700}
+.di-up{display:inline-flex;align-items:center;gap:3px;padding:1px 6px;border-radius:999px;background:#dbeafe;color:#1d4ed8;font-size:10px;font-weight:700}
+.di-up i{width:5px;height:5px;border-radius:3px;background:#2563eb;display:inline-block}
+.di-cnt{font-size:11px;color:hsl(var(--muted-foreground))}
+.dilv{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.di-lv{font-size:11px;color:hsl(var(--muted-foreground));width:52px;flex-shrink:0;font-variant-numeric:tabular-nums}
+.di-track{flex:1;height:6px;border-radius:9px;background:hsl(var(--muted));overflow:hidden}
+.di-track i{display:block;height:6px;border-radius:9px;background:linear-gradient(90deg,#22d3ee,#06b6d4)}
+.di-pct{font-size:11px;color:hsl(var(--muted-foreground));flex-shrink:0;font-variant-numeric:tabular-nums}
+.di-time{display:flex;align-items:center;gap:4px;font-size:11px;color:#d97706;font-weight:600;font-variant-numeric:tabular-nums}
+.di-time .ct{width:12px;height:12px}
+.dempty{padding:30px 0;text-align:center;font-size:12px;color:hsl(var(--muted-foreground))}
+/* 被账号管理系统嵌进「起号详情」时的紧凑模式 */
+body.embed .wrap{max-width:none;padding:12px 12px 24px}
+body.embed #logSec{display:none}
+body.embed .topbar{padding:10px 14px;margin-bottom:10px}
+body.embed .pname{font-size:16px}
+#waitMask{position:fixed;inset:0;background:hsl(var(--background));display:none;
+  align-items:center;justify-content:center;flex-direction:column;gap:10px;z-index:99;
+  color:hsl(var(--muted-foreground));font-size:13px}
+#waitMask.on{display:flex}
+#waitMask .spin{width:26px;height:26px;border-radius:50%;border:2px solid hsl(var(--border));
+  border-top-color:hsl(var(--ring, 217 91% 60%));animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+</style></head><body><div class="wrap">
+<div id="waitMask"><div class="spin"></div><span id="waitText">等待账号管理系统授权…</span></div>
+
+<div class="topbar">
+  <div>
+    <div class="pname"><span id="pname">加载中…</span><span class="pen">✎</span></div>
+    <div class="pmeta" id="pmeta"><span>{{ tag }}</span></div>
+  </div>
+  <div class="pact">
+    <button class="btn-primary" id="btnRefresh">刷新</button>
+    <div class="seg" id="segWorld">
+      <span class="on" data-w="home">主世界</span>
+      <span data-w="builder">夜世界</span>
+    </div>
+  </div>
+</div>
+
+<div id="errBox"></div>
+
+<div class="tabs" id="tabs">
+  <div class="tab on" data-t="upgrade">我的升级</div>
+  <div class="tab" data-t="progress">我的进度</div>
+  <div class="tab" data-t="village">村庄详情</div>
+</div>
+
+<div id="pane"></div>
+
+<div class="sec" id="logSec">
+  <h2>更新记录<em>最近 2 条</em></h2>
+  <div class="logs" id="logs"></div>
+</div>
+
+</div>
+<script>
+const $ = s => document.querySelector(s);
+let DATA = null, WORLD = 'home', TAB = 'upgrade';
+let PULLING = false;
+
+/* ---------- 嵌入模式（被账号管理系统「起号详情」用 iframe 引入） ---------- */
+const QS = new URLSearchParams(location.search);
+const EMBED = QS.get('embed') === '1' || /\/embed\/?$/.test(location.pathname) || window.self !== window.top;
+let TAG = (QS.get('tag') || '').trim();
+if (TAG) TAG = '#' + TAG.replace(/^#+/, '').toUpperCase();
+let AUTH = { account: '', password: '' };
+if (EMBED) document.body.classList.add('embed');
+
+function api(url, opt) {
+  opt = opt || {};
+  const h = Object.assign({}, opt.headers || {});
+  if (AUTH.account) h['X-Coc-Account'] = AUTH.account;
+  if (AUTH.password) h['X-Coc-Pass'] = AUTH.password;
+  if (TAG) h['X-Coc-Tag'] = TAG;
+  opt.headers = h;
+  return fetch(url, opt);
+}
+
+function setWait(on, text) {
+  const m = document.getElementById('waitMask');
+  if (!m) return;
+  if (text) document.getElementById('waitText').textContent = text;
+  m.classList.toggle('on', !!on);
+}
+
+const isB = k => /2$/.test(k);
+const LABEL = {buildings:'建筑升级', units:'兵种', heroes:'英雄', spells:'法术', equipment:'装备',
+  pets:'战宠', helpers:'助手', siege_machines:'攻城机器', buildings2:'建筑升级', units2:'兵种',
+  heroes2:'英雄', spells2:'法术'};
+
+function fmt(sec){
+  sec = Math.max(0, Math.floor(sec));
+  const d = Math.floor(sec/86400), h = Math.floor(sec%86400/3600);
+  const m = Math.floor(sec%3600/60), s = sec%60, p2 = n => String(n).padStart(2,'0');
+  if (d) return d + '天' + p2(h) + '时' + p2(m) + '分' + p2(s) + '秒';
+  return p2(h) + '时' + p2(m) + '分' + p2(s) + '秒';
+}
+function finishLabel(ts){
+  if (!ts) return '—';
+  const d = new Date(ts), now = new Date(), p2 = n => String(n).padStart(2,'0');
+  const d0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const dd = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const diff = Math.round((dd - d0) / 86400000);
+  const tag = diff === 0 ? '今天' : diff === 1 ? '明天' : diff === 2 ? '后天'
+            : (d.getMonth()+1) + '/' + d.getDate();
+  return tag + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+}
+function shortTime(iso){
+  if (!iso) return '—';
+  const d = new Date(iso), p2 = n => String(n).padStart(2,'0');
+  return (d.getMonth()+1) + '/' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+function ico(id, lv, cls){
+  const c = cls || 'ico';
+  const ph = String(id).slice(-2);
+  return `<div class="${c}">
+    <img src="icon/${id}/${lv||1}" loading="lazy"
+      onerror="this.remove();this.parentNode.insertAdjacentHTML('beforeend','<span class=ph>${ph}</span>')">
+    ${cls === 'ci' ? '' : `<span class="badge">${lv||''}</span>`}
+  </div>`;
+}
+
+function worldCats(){ return (DATA.categories||[]).filter(c => isB(c.key) === (WORLD==='builder')); }
+function worldUps(){ return (DATA.upgrades||[]).filter(u => isB(u.category||'') === (WORLD==='builder')); }
+function upIds(){ return new Set(worldUps().map(u => u.id)); }
+
+function row(u){
+  const lv = u.level ?? u.lvl;
+  return `<div class="row" data-finish="${u.finishAt||0}">
+    ${ico(u.id, lv)}
+    <div class="body">
+      <div class="name">${u.name || ('ID ' + u.id)}
+        <span class="pill">Lv ${lv} → Lv ${lv+1}</span></div>
+      <div class="meta"><span class="left">剩余 <b class="t">—</b></span></div>
+    </div>
+    <div class="right"><div class="k">完成于</div><div class="v">${finishLabel(u.finishAt)}</div></div>
+  </div>`;
+}
+function viewUpgrade(){
+  const ups = worldUps();
+  if (!ups.length) return `<div class="sec"><div class="empty">${WORLD==='home'?'主世界':'夜世界'}暂时没有升级中的项目</div></div>`;
+  const groups = new Map();
+  ups.forEach(u => {
+    const k = LABEL[u.category] || u.categoryLabel || '其他';
+    if (!groups.has(k)) groups.set(k, []);
+    groups.get(k).push(u);
+  });
+  return [...groups.entries()].map(([k, arr]) =>
+    `<div class="sec"><h2>${k}<em>${arr.length} 项</em></h2>${arr.map(row).join('')}</div>`).join('');
+}
+
+function calc(cats){
+  let cur = 0, max = 0, n = 0;
+  cats.forEach(c => (c.items||[]).forEach(it => {
+    if (!it.maxLv) return;
+    const cnt = it.count || 1;
+    cur += Math.min(it.level || 1, it.maxLv) * cnt;
+    max += it.maxLv * cnt;
+    n += cnt;
+  }));
+  return max ? {pct: Math.round(cur/max*100), cur, max, n} : null;
+}
+/* ---------- 我的进度：结构与上游一致 ---------- */
+let PROG = null;
+let PROG_OPT = { target: 0, workers: 0, discount: 0, mode: 'level' };
+
+function pctColor(p) {
+  return p >= 95 ? '#10b981' : p >= 70 ? '#2563eb' : p >= 40 ? '#d97706' : '#ef4444';
+}
+function fmtDur(sec) {
+  const s = Math.max(0, Math.ceil(Number(sec) || 0));
+  if (!s) return '0小时';
+  const d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60);
+  if (d > 0) return h > 0 ? d + '天' + h + '小时' : d + '天';
+  if (h > 0) return h + '小时';
+  return m + '分钟';
+}
+function ringSvg(pct, size) {
+  const n = size, r = (n - 10) / 2, c = 2 * Math.PI * r, col = pctColor(pct);
+  return `<div class="ring" style="width:${n}px;height:${n}px">
+    <svg width="${n}" height="${n}" viewBox="0 0 ${n} ${n}" style="transform:rotate(-90deg)">
+      <circle cx="${n / 2}" cy="${n / 2}" r="${r}" fill="none" stroke="hsl(var(--border))" stroke-width="8"></circle>
+      <circle cx="${n / 2}" cy="${n / 2}" r="${r}" fill="none" stroke="${col}" stroke-width="8"
+        stroke-linecap="round" stroke-dasharray="${c * pct / 100} ${c}"></circle>
+    </svg>
+    <div class="ring-t"><span class="rv" style="color:${col}">${pct}%</span><span class="rk">完成度</span></div>
+  </div>`;
+}
+
+function progressHTML(D) {
+  const th = D.target || D.hall;
+  const list = D.world === 'builder'
+    ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    : [10, 11, 12, 13, 14, 15, 16, 17, 18, 19];
+  const thOpts = list.map(t => `<option value="${t}"${t === th ? ' selected' : ''}>${t}本</option>`).join('');
+  const discOpts = [[0, '无折扣'], [5, '5%'], [10, '10%'], [15, '15%'], [20, '20%'], [50, '50%']]
+    .map(([v, t]) => `<option value="${v}"${v === D.discount ? ' selected' : ''}>${t}</option>`).join('');
+  const modeOpts = [['level', '按等级'], ['time', '按时间']]
+    .map(([v, t]) => `<option value="${v}"${v === D.mode ? ' selected' : ''}>${t}</option>`).join('');
+
+  const bars = (D.rows || []).map(r =>
+    `<div class="sbar">
+      ${r.icon ? `<img class="sb-ico" src="icon/${r.icon}/1" onerror="this.style.visibility='hidden'">` : '<span style="width:18px;flex:0 0 18px"></span>'}
+      <span class="sb-name">${r.label}</span>
+      <div class="sb-track"><i style="width:${r.pct}%"></i></div>
+      <span class="sb-pct">${r.pct}%</span>
+    </div>`).join('');
+
+  const cards = (D.cards || []).map(c => {
+    const col = pctColor(c.pct);
+    const rows2 = [];
+    for (let i = 0; i < (c.children || []).length; i += 2) rows2.push(c.children.slice(i, i + 2));
+    const grid = rows2.map((pair, ri) =>
+      `<div class="pgrow"${ri ? ' style="border-top:1px solid hsl(var(--border))"' : ''}>` +
+      pair.map((ch, ci) => {
+        const cc = pctColor(ch.pct);
+        return `<div class="pcell" data-ck="${c.key}" data-chk="${ch.key}"${ci === 0 ? ' style="border-right:1px solid hsl(var(--border))"' : ''}>
+          <div class="pc1">
+            <span class="pc-name">${ch.label}</span>
+            <span class="pc-cnt">(${ch.done}/${ch.count})</span>
+            <span class="sp"></span>
+            <span class="pc-pct" style="color:${cc}">${ch.pct}%</span>
+            <span class="pc-ar">›</span>
+          </div>
+          <div class="pc2">${ch.sec > 0 ? `<img class="ct" src="static/i/ct.webp">${fmtDur(ch.sec)}` : (ch.done >= ch.count && ch.count > 0 ? '已完成' : '0小时')}</div>
+        </div>`;
+      }).join('') + '</div>').join('');
+
+    return `<div class="pcard">
+      <div class="pcard-h">
+        ${c.icon ? `<img class="ph-ico" src="icon/${c.icon}/1">` : ''}
+        <span class="ph-name">${c.label}</span>
+        ${c.workers ? `<select class="wsel" data-card="${c.key}">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<option value="${n}"${n === c.workers ? ' selected' : ''}>${n}个</option>`).join('')}</select>` : ''}
+        <span class="sp"></span>
+        <span class="ph-pct" style="color:${col}">${c.pct}%</span>
+        <span class="ph-meta">${c.sec > 0 ? `<img class="ct" src="static/i/ct.webp">${fmtDur(c.sec)}` : (c.done >= c.count && c.count > 0 ? '已完成' : '0小时')}</span>
+      </div>
+      <div class="pcard-bar"><i style="width:${c.pct}%;background:linear-gradient(90deg,${col}cc,${col})"></i></div>
+      ${(c.children || []).length ? `<div class="pgrid">${grid}</div>` : ''}
+    </div>`;
+  }).join('');
+
+  return `<div class="tcard">
+    <div class="tcard-h">
+      <img class="t-ico" src="static/i/level.webp" onerror="this.style.display='none'">
+      <span class="t-title">总进度</span>
+      <span class="sp"></span>
+      <select class="tsel" id="optTarget">${thOpts}</select>
+      <select class="tsel" id="optDisc">${discOpts}</select>
+      <select class="tsel" id="optMode">${modeOpts}</select>
+      <button class="tbtn" id="btnExport"><span>📷</span> 导出</button>
+    </div>
+    <div class="tcard-b">
+      <img class="t-th" src="icon/${D.world === 'builder' ? '1000034' : '1000001'}/${th}" onerror="this.style.visibility='hidden'">
+      <div class="t-right">
+        <div class="ringwrap">${ringSvg(D.totalPct, 86)}</div>
+        <div class="sbars">${bars}</div>
+      </div>
+    </div>
+  </div>${cards}`;
+}
+
+let PSEL = null, PTAB = 'todo', POPENED = false;
+
+function fmtNum(v) {
+  const n = Number(v) || 0;
+  if (n >= 100000000) return (n / 100000000).toFixed(2) + '亿';
+  if (n >= 10000) return (n / 10000).toFixed(n >= 100000 ? 0 : 1) + '万';
+  return String(Math.round(n));
+}
+
+function detailHTML(D) {
+  const card = (D.cards || []).find(c => c.key === PSEL.cardKey);
+  const ch = card && (card.children || []).find(x => x.key === PSEL.childKey);
+  if (!card || !ch) { PSEL = null; return progressHTML(D); }
+  const all = ch.items || [];
+  const todo = all.filter(i => !i.isMax), done = all.filter(i => i.isMax);
+  const list = PTAB === 'todo' ? todo : done;
+  const todoSec = todo.reduce((a, i) => a + (i.nextSec || 0), 0);
+  const cost = {};
+  todo.forEach(i => { const c = i.nextCost || 0, r = i.res || ''; if (c > 0 && r) cost[r] = (cost[r] || 0) + c; });
+  const RES = { 'Gold': 'gold', 'Elixir': 'elixir', 'Dark Elixir': 'dark-elixir', 'DarkElixir': 'dark-elixir' };
+  const bits = ['Gold', 'Elixir', 'Dark Elixir'].map(r => {
+    const v = cost[r] || cost[r === 'Dark Elixir' ? 'DarkElixir' : r] || 0;
+    if (!(v > 0)) return '';
+    return `<span class="dcost"><img src="static/i/resource-${RES[r]}.webp" onerror="this.style.display='none'"><b>${fmtNum(v)}</b></span>`;
+  }).join('');
+
+  const rows = list.map(it => {
+    const maxLv = it.to || 1, curLv = it.from || 0;
+    const p = maxLv > 0 ? Math.min(100, Math.round(curLv / maxLv * 100)) : 0;
+    const sec = it.nextSec || 0;
+    return `<div class="ditem">
+      <div class="dih">
+        <img class="di-ico" src="icon/${it.entityId}/${it.iconLevel || it.from || 1}${it.main ? '?m=1' : ''}" onerror="this.style.visibility='hidden'">
+        <span class="di-name">${it.name}</span>
+        ${it.remaining ? '<span class="di-up"><i></i>升级中</span>' : ''}
+        ${it.count > 1 ? `<span class="di-cnt">×${it.count}</span>` : ''}
+        <span class="sp"></span>
+      </div>
+      <div class="dilv">
+        <span class="di-lv">${curLv}/${maxLv}级</span>
+        <div class="di-track"><i style="width:${p}%"></i></div>
+        <span class="di-pct">${p}%</span>
+      </div>
+      <div class="di-time">${it.isMax ? '已满级' : (sec > 0 ? `<img class="ct" src="static/i/ct.webp">${fmtDur(sec)}` : '免费')}</div>
+    </div>`;
+  }).join('');
+
+  const chip = (k, label, n) => `<button class="dchip${PTAB === k ? ' on' : ''}" data-tab="${k}">${label} (${n})</button>`;
+
+  return `<div class="dcard">
+    <div class="dhead">
+      <button class="dback" id="dBack">‹</button>
+      ${card.icon ? `<img class="dh-ico" src="icon/${card.icon}/1" onerror="this.style.visibility='hidden'">` : ''}
+      <span class="dh-card">${card.label}</span><span class="dh-sep">/</span><span class="dh-child">${ch.label}</span>
+    </div>
+    <div class="dtabs">${chip('todo', '待升级', todo.length)}${chip('done', '已满级', done.length)}</div>
+    ${PTAB === 'todo' && todo.length ? `<div class="dtotal">
+      <div class="dt-line"><img src="static/i/ct.webp" onerror="this.style.display='none'"><span>总耗时</span><b>${fmtDur(todoSec)}</b></div>
+      ${bits ? `<div class="dt-line"><span>总消耗</span>${bits}</div>` : ''}
+    </div>` : ''}
+    <div class="dlist">${rows || `<div class="dempty">${PTAB === 'todo' ? '全部已满级' : '还没有满级项'}</div>`}</div>
+  </div>`;
+}
+
+function mountProgress() {
+  const root = document.getElementById('progRoot');
+  if (!root) return;
+  root.innerHTML = PSEL ? detailHTML(PROG) : progressHTML(PROG);
+  if (PSEL) {
+    document.getElementById('dBack').onclick = () => { PSEL = null; mountProgress(); };
+    root.querySelectorAll('.dchip').forEach(b => b.onclick = () => { PTAB = b.dataset.tab; mountProgress(); });
+    return;
+  }
+  document.getElementById('optTarget').onchange = e => { PROG_OPT.target = +e.target.value; loadProgress(); };
+  document.getElementById('optDisc').onchange = e => { PROG_OPT.discount = +e.target.value; loadProgress(); };
+  document.getElementById('optMode').onchange = e => { PROG_OPT.mode = e.target.value; loadProgress(); };
+  document.getElementById('btnExport').onclick = exportImage;
+  root.querySelectorAll('.wsel').forEach(s => s.onchange = e => { PROG_OPT.workers = +e.target.value; loadProgress(); });
+  root.querySelectorAll('.pcell').forEach(el => el.onclick = () => {
+    PSEL = { cardKey: el.dataset.ck, childKey: el.dataset.chk };
+    PTAB = 'todo';
+    mountProgress();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+}
+
+async function loadProgress() {
+  const q = new URLSearchParams({ world: WORLD, mode: PROG_OPT.mode });
+  if (PROG_OPT.target) q.set('target', PROG_OPT.target);
+  if (PROG_OPT.workers) q.set('workers', PROG_OPT.workers);
+  q.set('discount', PROG_OPT.discount || 0);
+  try {
+    const r = await api('api/progress?' + q.toString());
+    PROG = await r.json();
+    if (!PROG.target) { PROG.target = PROG.hall; }
+    PROG_OPT.target = PROG.target;
+    if (!PROG_OPT.workers) PROG_OPT.workers = PROG.workers;
+    if (!document.getElementById('progRoot')) return;
+    try {
+      const op = new URLSearchParams(location.search).get('open');
+      if (op && !POPENED) {
+        POPENED = true;
+        const pair = op.split('||');
+        if (pair[0] && pair[1]) { PSEL = { cardKey: pair[0], childKey: pair[1] }; PTAB = 'todo'; }
+      }
+    } catch (e) {}
+    mountProgress();
+  } catch (err) {
+    const root = document.getElementById('progRoot');
+    if (root) root.innerHTML = `<div class="err">进度计算失败：${err.message}</div>`;
+  }
+}
+
+function viewProgress() {
+  setTimeout(loadProgress, 0);
+  return `<div id="progRoot"><div class="empty">正在计算…</div></div>`;
+}
+
+function exportImage() {
+  if (!PROG) return;
+  const d = new Date();
+  const ts = '' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+  const blob = new Blob([JSON.stringify(PROG, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `升级进度-${PROG.target}本-${ts}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+
+
+function cell(it, up){
+  return `<div class="cell">
+    ${ico(it.id, it.level, 'ci')}
+    <div class="cn">${it.name}${it.count>1?'<s>×'+it.count+'</s>':''}</div>
+    <div class="cv ${up?'up':''}">Lv${it.level}${up?'↑':''}</div>
+  </div>`;
+}
+/* ---------- 村庄详情：按上游 VillageDetailsView + PanelGrid 排布 ---------- */
+let VIL = null, VOPEN = {};
+
+const CHEV = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+
+function vPic(it){
+  return `<span class="vpic" data-kind="${it.kind}" data-main="${it.building ? 0 : 1}" data-max="${it.maxed ? 1 : 0}" data-missing="${it.missing ? 1 : 0}"
+      style="--bg:${it.bg};${it.bgImage ? `--bgi:url('${it.bgImage}')` : ''}">
+      <img src="icon/${it.id}/${it.level || 1}${it.building ? '' : '?m=1'}" decoding="async" onerror="this.style.visibility='hidden'">
+      ${it.level ? `<b class="vlv">${it.level}</b>` : ''}
+      ${it.count > 1 ? `<b class="vcnt">×${it.count}</b>` : ''}
+    </span>`;
+}
+
+function vTile(it){
+  return `<div class="vtile${it.up ? ' up' : ''}" title="${it.name} · ${it.missing ? '未解锁或尚未拥有' : 'Lv' + (it.level || 1)}${it.count > 1 ? ' ×' + it.count : ''}">
+    ${vPic(it)}
+  </div>`;
+}
+
+function vSec(s, open){
+  let body = '';
+  if (open){
+    if ((s.children || []).length){
+      body = `<div class="vtech">${s.children.map(c => `
+        <div class="vsub">
+          <button class="vsub-h" data-k="${c.key}">
+            <span>${c.label} <span class="vsec-n">${c.items.length} 个</span></span>
+            <span class="vsec-t">${VOPEN[c.key] !== false ? '收起' : '展开'}</span>
+          </button>
+          ${VOPEN[c.key] !== false ? `<div class="vgrid">${c.items.map(vTile).join('')}</div>` : ''}
+        </div>`).join('')}</div>`;
+    } else if (s.key === 'hero'){
+      // 上游 EquipmentProgress：只给「已拥有」的英雄出行，右边跟着他自己的装备（没有的灰掉）
+      const heroes = s.items.filter(i => i.kind === 'hero' && !i.missing);
+      const equips = s.items.filter(i => i.kind !== 'hero');
+      body = heroes.map(h => {
+        const mine = equips.filter(e => e.owner && e.owner === h.icon);
+        return `<div class="vhero"><div class="vtile">${vPic(h)}</div>
+          <div class="vequip">${mine.map(e => `<div class="vtile">${vPic(e)}</div>`).join('')}</div></div>`;
+      }).join('');
+    } else {
+      body = `<div class="vgrid">${s.items.map(vTile).join('')}</div>`;
+    }
+  }
+  return `<section class="vsec${open ? ' open' : ''}">
+    <button class="vsec-h" data-k="${s.key}">
+      <span class="vsec-l">${s.label}<span class="vsec-n">${s.count} 个</span>
+        ${s.upgrading ? `<span class="vsec-up">${s.upgrading} 个升级中</span>` : ''}</span>
+      <span class="vsec-r"><span class="vsec-t">${open ? '收起' : '展开'}</span>${CHEV}</span>
+    </button>${body}
+  </section>`;
+}
+
+function gridVars(){
+  const lay = (VIL && VIL.layout) || {};
+  const mobile = window.innerWidth <= 640;
+  const cols = mobile ? (lay.mobileColumns || 8) : (lay.columns || 16);
+  const gap = mobile ? (lay.mobileGap || 6) : (lay.gap || 6);
+  const minTile = mobile ? 46 : 58;                  // 图标不小于这个尺寸
+  const avail = Math.min(window.innerWidth, 1200) - 36;
+  const n = Math.max(4, Math.min(cols, Math.floor(avail / minTile)));
+  const tile = Math.max(28, Math.floor((avail - gap * (n - 1)) / n));
+  return { cols: n, gap: gap, tile: tile };
+}
+
+function renderVillage(){
+  const root = document.getElementById('vilRoot');
+  if (!root || !VIL) return;
+  const g = gridVars();
+  root.style.setProperty('--vp-cols', g.cols);
+  root.style.setProperty('--vp-gap', g.gap + 'px');
+  root.style.setProperty('--vp-tile', g.tile + 'px');
+  const anyOpen = VIL.sections.some(s => VOPEN[s.key] !== false);
+  root.innerHTML = `<div class="vwrap">
+    <div class="vhead">
+      <span class="vtitle">全部项目<span class="vsub">· 按图鉴分类</span></span>
+      <button class="vbtn" id="vAll">${anyOpen ? '全部收起' : '全部展开'}</button>
+    </div>
+    <div class="vlist">${VIL.sections.map(s => vSec(s, VOPEN[s.key] !== false)).join('')}</div>
+  </div>`;
+  document.getElementById('vAll').onclick = () => {
+    const on = VIL.sections.some(s => VOPEN[s.key] !== false);
+    VIL.sections.forEach(s => VOPEN[s.key] = !on);
+    renderVillage();
+  };
+  root.querySelectorAll('.vsec-h').forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    VOPEN[k] = VOPEN[k] === false;
+    renderVillage();
+  });
+  root.querySelectorAll('.vsub-h').forEach(b => b.onclick = () => {
+    const k = b.dataset.k;
+    VOPEN[k] = VOPEN[k] === false;
+    renderVillage();
+  });
+}
+
+async function loadVillage(){
+  const root = document.getElementById('vilRoot');
+  if (!root) return;
+  try {
+    const r = await api('api/village?world=' + WORLD);
+    VIL = await r.json();
+    VOPEN = {};
+    renderVillage();
+  } catch (e) {
+    root.innerHTML = `<div class="err">村庄详情加载失败：${e.message}</div>`;
+  }
+}
+
+function viewVillage(){
+  setTimeout(loadVillage, 0);
+  return `<div id="vilRoot"><div class="empty">正在整理图鉴…</div></div>`;
+}
+
+function render(){
+  if (!DATA) return;
+  // 记住当前滚动位置：整块重绘时页面高度会瞬间塌陷，浏览器会把滚动条拉回顶部
+  const SY = window.pageYOffset || document.documentElement.scrollTop || document.body.scrollTop || 0;
+  const _pane = $('#pane');
+  const _h = _pane ? _pane.offsetHeight : 0;
+  if (_pane && _h) _pane.style.minHeight = _h + 'px';
+  const restoreScroll = () => {
+    try { window.scrollTo(0, SY); } catch (e) {}
+  };
+  const p = DATA.player || {};
+  $('#pname').textContent = p.name || '未获取';
+  $('#pmeta').innerHTML = [
+    `<span>${p.tag || DATA.tag}</span>`,
+    `<span class="dot">·</span><span>${shortTime(DATA.captured_at)}</span>`,
+    `<span class="dot">·</span><span><b>${p.townHall || '—'} 本</b></span>`,
+    `<span class="dot">·</span><span><b>${(DATA.upgrades||[]).length}</b> 个升级中</span>`,
+    `<span class="dot">·</span><span>手动 <b>${DATA.manual_limit - DATA.manual_left}/${DATA.manual_limit}</b></span>`,
+  ].join('');
+
+  if (TAB === 'upgrade') $('#pane').innerHTML = viewUpgrade();
+  else if (TAB === 'progress') $('#pane').innerHTML = viewProgress();
+  else $('#pane').innerHTML = viewVillage();
+
+  $('#logs').innerHTML = (DATA.log || []).slice(0, 2).map(l =>
+    `<div><span style="opacity:.7">${l.ts}</span><span class="${l.ok?'ok':'bad'}">${l.source==='manual'?'手动':'自动'}</span><span>${l.msg}</span></div>`
+  ).join('') || '<div class="empty">暂无记录</div>';
+
+  $('#btnRefresh').disabled = DATA.manual_left <= 0;
+  $('#errBox').innerHTML = DATA.last_error
+    ? `<div class="err">${DATA.last_error}${DATA.retry_in > 0 ? `（约 ${Math.ceil(DATA.retry_in / 60)} 分钟后自动重试，不用一直点）` : ''}</div>`
+    : '';
+  tick();
+  // 重绘后把滚动条放回原位（两帧 + 稍后各补一次，等图标撑开高度）
+  requestAnimationFrame(() => {
+    restoreScroll();
+    requestAnimationFrame(restoreScroll);
+  });
+  setTimeout(() => {
+    restoreScroll();
+    if (_pane) _pane.style.minHeight = '';
+  }, 300);
+}
+
+function tick(){
+  document.querySelectorAll('.row').forEach(el => {
+    const fin = parseInt(el.dataset.finish || '0', 10);
+    const t = el.querySelector('.left');
+    if (!fin || !t) return;
+    const left = fin/1000 - Date.now()/1000;
+    if (left <= 0){ t.classList.add('done'); t.innerHTML = '已完成'; }
+    else { t.classList.remove('done'); t.innerHTML = '剩余 <b class="t">' + fmt(left) + '</b>'; }
+  });
+}
+
+let PULL_NEXT = null;
+let LAST_JSON = null;
+async function pull(ensure){
+  if (PULLING){ PULL_NEXT = !!ensure || PULL_NEXT; return; }
+  PULLING = true;
+  let again = false;
+  try{
+    const r = await api('api/state' + (ensure ? '?ensure=1' : ''));
+    const j = await r.json();
+    DATA = j;
+    setWait(false);
+    // 数据没变就不重绘（20 秒一轮的空刷新是滚动条被顶回顶部的元凶）
+    const js = JSON.stringify(j);
+    if (js !== LAST_JSON){ LAST_JSON = js; render(); } else { tick(); }
+  }catch(e){}finally{
+    PULLING = false;
+    again = PULL_NEXT; PULL_NEXT = null;
+  }
+  if (again) await pull(true);
+}
+
+window.exportJson = function(){
+  const blob = new Blob([JSON.stringify(DATA, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = (DATA.player ? DATA.player.tag.replace('#','') : 'player') + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+};
+
+$('#tabs').onclick = e => {
+  const t = e.target.closest('.tab');
+  if (!t) return;
+  TAB = t.dataset.t;
+  location.hash = TAB;
+  document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x === t));
+  render();
+};
+
+(function initTab(){
+  const h = (location.hash || '').replace('#','');
+  if (['upgrade','progress','village'].includes(h)){
+    TAB = h;
+    document.querySelectorAll('.tab').forEach(x => x.classList.toggle('on', x.dataset.t === h));
+  }
+})();
+
+$('#segWorld').onclick = e => {
+  const s = e.target.closest('span');
+  if (!s) return;
+  WORLD = s.dataset.w;
+  PROG_OPT.target = 0; PROG_OPT.workers = 0;
+  document.querySelectorAll('#segWorld span').forEach(x => x.classList.toggle('on', x === s));
+  render();
+};
+
+$('#btnRefresh').onclick = async () => {
+  $('#btnRefresh').disabled = true;
+  $('#btnRefresh').textContent = '请求中…';
+  try{
+    const r = await api('api/refresh', {method:'POST'});
+    const j = await r.json();
+    if (!j.ok) alert(j.error || '刷新失败');
+  }catch(e){ alert('刷新失败：' + e); }
+  $('#btnRefresh').textContent = '刷新';
+  await pull(true);
+};
+
+async function boot(){
+  if (TAG) {
+    const m = document.getElementById('pmeta');
+    if (m) m.innerHTML = '<span>' + TAG + '</span>';
+  }
+  // 先只看缓存：有数据立刻画出来，不闪“查询中”；没数据才真去查
+  await pull(false);
+  if (!DATA || !DATA.player) {
+    setWait(true, '正在向上游查询…');
+    await pull(true);
+  }
+}
+
+if (EMBED && !AUTH.account) setWait(true, '等待账号管理系统授权…');
+else boot();
+
+function normTag(t){
+  const s = String(t || '').trim().replace(/^#+/, '').toUpperCase();
+  return s ? '#' + s : '';
+}
+
+function applyAuth(account, password, tag){
+  const acct = String(account || '');
+  const tg = tag ? normTag(tag) : TAG;
+  // 宿主页可能重复发同一条授权，已经查好了就不再折腾
+  const same = acct === AUTH.account && String(password || '') === AUTH.password && tg === TAG;
+  AUTH = { account: acct, password: String(password || '') };
+  TAG = tg;
+  if (!AUTH.account) { setWait(true, '这个起号还没绑定查询账号'); return; }
+  if (same && DATA && (DATA.player || DATA.error)) return;
+  if (TAG) {
+    const m = document.getElementById('pmeta');
+    if (m) m.innerHTML = '<span>' + TAG + '</span>';
+  }
+  boot();
+}
+// 同源 iframe 时宿主页可以直接调这个函数，比 postMessage 稳
+window.__cocAuth = applyAuth;
+
+window.addEventListener('message', ev => {
+  const d = ev.data || {};
+  if (d.type === 'coc-auth') {
+    applyAuth(d.account, d.password, d.tag);
+  } else if (d.type === 'coc-refresh') {
+    const b = document.getElementById('btnRefresh');
+    if (b && !b.disabled) b.click();
+  }
+});
+
+setInterval(tick, 1000);
+// 定时只在看缓存，不主动打上游；真要更新靠打开时那次 + 手动刷新
+setInterval(() => pull(false), 20000);
+let rzT = null;
+window.addEventListener('resize', () => {
+  clearTimeout(rzT);
+  rzT = setTimeout(() => { if (VIL && document.getElementById('vilRoot')) renderVillage(); }, 150);
+});
+</script></body></html>
