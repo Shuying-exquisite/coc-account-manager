@@ -1167,8 +1167,10 @@
                     <div class="set-title">数据</div>
                     <div class="set-row">
                         <button class="nav-btn" onclick="exportJson()">📤 导出 JSON</button>
-                        <span class="set-hint" style="margin-left:8px;">导出全站账号数据，用于备份/迁移</span>
+                        <button class="nav-btn" id="importBtn" onclick="pickImportFile()" style="margin-left:8px;">📥 导入 JSON</button>
+                        <input type="file" id="importFile" accept=".json,application/json" style="display:none;" onchange="onImportFile(this)">
                     </div>
+                    <div class="set-hint">导出用于备份/迁移；导入是<b>合并</b>式的，按 id → 玩家标签 → 平台+账号名 匹配，不会把已有账号重复建一遍。</div>
                 </div>
                 <div class="set-sec">
                     <div class="set-title">操作日志 <span class="set-sub">最近记录</span></div>
@@ -1719,6 +1721,65 @@
 
         function closeSettingsModal() {
             document.getElementById('settingsOverlay').classList.remove('active');
+        }
+
+        // ==================== 导入 JSON（与导出对称，合并式） ====================
+        function pickImportFile() {
+            const el = document.getElementById('importFile');
+            if (el) el.click();
+        }
+
+        async function onImportFile(input) {
+            const f = input && input.files && input.files[0];
+            if (!f) return;
+            input.value = '';
+            let data = null;
+            try {
+                const text = await f.text();
+                data = JSON.parse(text);
+            } catch (e) {
+                showToast('这不是合法的 JSON 文件', 'error');
+                return;
+            }
+            if (!data || !Array.isArray(data.accounts)) {
+                showToast('文件格式不对：缺少 accounts 数组', 'error');
+                return;
+            }
+            const nAcc = data.accounts.length;
+            const nLog = (data.operation_logs || []).length;
+            const dv = (data.panel && data.panel.devices) || {};
+            const nDev = Object.keys((dv && dv.devices) || dv || {}).length;
+            const ok = await showConfirm(
+                '【导入 JSON】\n\n文件：' + f.name + '\n账号 ' + nAcc + ' 条 · 日志 ' + nLog + ' 条 · 设备记录 ' + nDev + ' 条\n\n' +
+                '合并导入：已有账号按 id / 玩家标签 / 平台+名称 匹配后更新，不会重复创建，也不会删除现有数据。\n\n继续吗？',
+                { title: '导入 JSON', okText: '开始导入' }
+            );
+            if (!ok) return;
+            const btn = document.getElementById('importBtn');
+            if (btn) { btn.disabled = true; btn.textContent = '导入中…'; }
+            try {
+                const res = await fetch('/api/import/json', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ data: data }),
+                });
+                const j = await res.json();
+                if (!res.ok) throw new Error((j && j.error) || '导入失败');
+                playIdleTick(true);
+                showToast('导入完成：新增 ' + j.accounts_inserted + ' · 更新 ' + j.accounts_updated +
+                          ' · 日志 +' + j.logs_added + ' · 设备 ' + (j.devices || 0), 'success', 5000);
+                if (j.creds_bad) {
+                    showToast(j.creds_bad + ' 条查询密码解不开（COC_WEB_SECRET 与导出来源不一致）', 'error', 7000);
+                }
+                await loadStatistics();
+                await loadAccounts();
+                await loadLogs();
+            } catch (e) {
+                playIdleTick(false);
+                showToast(e.message || '导入失败', 'error', 5000);
+            } finally {
+                if (btn) { btn.disabled = false; btn.textContent = '📥 导入 JSON'; }
+            }
         }
 
         function showToast(msg, type = 'success', duration = 3000) {            const toast = document.getElementById('toast');

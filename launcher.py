@@ -1060,6 +1060,226 @@ def main():
         except Exception:
             return jsonify({'error': traceback.format_exc()}), 500
 
+    # ==================== 导入 JSON（与导出对称，合并式） ====================
+    def _panel_file_path(name):
+        for d in (os.path.join(BASE_DIR, 'panel'), os.path.join(BASE_DIR, '..', 'panel')):
+            if os.path.isdir(d):
+                return os.path.join(d, name)
+        return os.path.join(BASE_DIR, 'panel', name)
+
+    def _read_json_obj(path, expect=dict):
+        import json as _json
+        try:
+            with open(path, 'r', encoding='utf-8') as f:
+                v = _json.load(f)
+            return v if isinstance(v, expect) else expect()
+        except Exception:
+            return expect()
+
+    def _write_json_obj(path, obj):
+        import json as _json
+        d = os.path.dirname(path)
+        if d and not os.path.isdir(d):
+            os.makedirs(d, exist_ok=True)
+        tmp = path + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f:
+            _json.dump(obj, f, ensure_ascii=False, indent=2)
+        os.replace(tmp, path)
+
+    @app.route('/api/import/json', methods=['POST'])
+    def api_import_json():
+        # 吃 /api/export/json/download 导出的文件，按 id → 玩家标签 → 平台+账号名 匹配合并，
+        # 不删任何已有数据；台账类按「谁更新得晚谁生效」合并。
+        try:
+            body = request.get_json(silent=True) or {}
+            payload = body.get('data') if isinstance(body.get('data'), dict) else body
+            if not isinstance(payload, dict) or not isinstance(payload.get('accounts'), list):
+                return jsonify({'error': '格式不对：这不是本系统导出的 JSON（缺少 accounts 数组）'}), 400
+
+            cred = None
+            try:
+                cred = _load_module('cred_crypto', os.path.join(APPMODS_DIR, 'cred_crypto.py'))
+            except Exception:
+                cred = None
+
+            conn = db_mod.get_db()
+            cols = [r[1] for r in conn.execute('PRAGMA table_info(accounts)')]
+            st = {'inserted': 0, 'updated': 0, 'skipped': 0, 'creds_bad': 0}
+
+            for a in payload.get('accounts') or []:
+                if not isinstance(a, dict):
+                    st['skipped'] += 1
+                    continue
+                row = {k: a.get(k) for k in cols if k in a}
+                if not row:
+                    st['skipped'] += 1
+                    continue
+                target = None
+                if a.get('id'):
+                    target = conn.execute('SELECT id FROM accounts WHERE id=?', (a['id'],)).fetchone()
+                if not target and (a.get('player_tag') or '').strip():
+                    target = conn.execute('SELECT id FROM accounts WHERE player_tag=?',
+                                          (a['player_tag'].strip(),)).fetchone()
+                if not target and (a.get('account_name') or '').strip():
+                    target = conn.execute('SELECT id FROM accounts WHERE platform=? AND account_name=?',
+                                          (a.get('platform'), a.get('account_name'))).fetchone()
+                if target:
+                    rid = target[0]
+                    keys = [k for k in row if k != 'id']
+                    if keys:
+                        conn.execute('UPDATE accounts SET {} WHERE id=?'.format(
+                            ','.join('{}=?'.format(k) for k in keys)),
+                            [row[k] for k in keys] + [rid])
+                    st['updated'] += 1
+                else:
+                    keys = list(row.keys())
+                    try:
+                        conn.execute('INSERT INTO accounts ({}) VALUES ({})'.format(
+                            ','.join(keys), ','.join('?' for _ in keys)),
+                            [row[k] for k in keys])
+                        st['inserted'] += 1
+                    except Exception:
+                        st['skipped'] += 1
+                pw = (a.get('query_password') or '').strip()
+                if pw and cred is not None:
+                    try:
+                        if not cred.decrypt(pw):
+                            st['creds_bad'] += 1
+                    except Exception:
+                        st['creds_bad'] += 1
+
+            logs_added = 0
+            for l in payload.get('operation_logs') or []:
+                if not isinstance(l, dict):
+                    continue
+                hit = conn.execute(
+                    'SELECT 1 FROM operation_logs WHERE created_at=? AND action=? AND COALESCE(description, "")=?',
+                    (l.get('created_at'), l.get('action'), l.get('description') or '')).fetchone()
+                if hit:
+                    continue
+                conn.execute(
+                    'INSERT INTO operation_logs (action, target_type, target_id, description, created_at) '
+                    'VALUES (?,?,?,?,?)',
+                    (l.get('action') or '导入', l.get('target_type'), l.get('target_id'),
+                     l.get('description') or '', l.get('created_at')))
+                logs_added += 1
+            conn.commit()
+            conn.close()
+
+            panel = payload.get('panel') if isinstance(payload.get('panel'), dict) else {}
+            summary = dict(st)
+            summary['logs_added'] = logs_added
+
+            # 设备台账：updated_at 更晚的覆盖
+            try:
+                inc = panel.get('devices') or {}
+                inc = inc.get('devices') if isinstance(inc, dict) and isinstance(inc.get('devices'), dict) else inc
+                if isinstance(inc, dict) and inc:
+                    cur = _read_json_obj(DEVICE_FILE, dict)
+                    cur.setdefault('devices', {})
+                    n = 0
+                    for dev, rec in inc.items():
+                        if not isinstance(rec, dict):
+                            continue
+                        old = cur['devices'].get(dev) or {}
+                        if str(rec.get('updated_at') or '') >= str(old.get('updated_at') or ''):
+                            cur['devices'][dev] = rec
+                        n += 1
+                    _write_json_obj(DEVICE_FILE, cur)
+                    summary['devices'] = n
+            except Exception:
+                summary['devices'] = 0
+
+            # 活动记录：items 按 id 去重合并，done 取更晚的时间戳
+            try:
+                inc = panel.get('activities') or {}
+                if isinstance(inc, dict) and (inc.get('items') or inc.get('done')):
+                    path = _panel_file_path('activities.json')
+                    cur = _read_json_obj(path, dict)
+                    cur.setdefault('items', [])
+                    cur.setdefault('done', {})
+                    ids = {i.get('id') for i in cur['items'] if isinstance(i, dict)}
+                    for it in inc.get('items') or []:
+                        if isinstance(it, dict) and it.get('id') and it['id'] not in ids:
+                            cur['items'].append(it)
+                            ids.add(it['id'])
+                    for aid, per in (inc.get('done') or {}).items():
+                        if not isinstance(per, dict):
+                            continue
+                        tgt = cur['done'].setdefault(aid, {})
+                        for rid, ts in per.items():
+                            if float(ts or 0) > float(tgt.get(rid) or 0):
+                                tgt[rid] = ts
+                    _write_json_obj(path, cur)
+                    summary['activities'] = len(cur['items'])
+            except Exception:
+                summary['activities'] = 0
+
+            # 额外工人：取较大值
+            try:
+                inc = panel.get('extra_builder') or {}
+                if isinstance(inc, dict) and inc:
+                    path = _panel_file_path('extra_builder.json')
+                    cur = _read_json_obj(path, dict)
+                    for k, v in inc.items():
+                        try:
+                            v = int(v)
+                        except Exception:
+                            continue
+                        if v > int(cur.get(k) or 0):
+                            cur[k] = v
+                    _write_json_obj(path, cur)
+                    summary['extra_builder'] = len(cur)
+            except Exception:
+                summary['extra_builder'] = 0
+
+            # 手动陷阱：按 (id) 去重，finishAt 取较晚
+            try:
+                inc = panel.get('manual_traps') or {}
+                if isinstance(inc, dict) and inc:
+                    path = _panel_file_path('manual_traps.json')
+                    cur = _read_json_obj(path, dict)
+                    for rid, items in inc.items():
+                        if not isinstance(items, list):
+                            continue
+                        bucket = cur.setdefault(str(rid), [])
+                        idx = {str(t.get('id')): t for t in bucket if isinstance(t, dict)}
+                        for t in items:
+                            if not isinstance(t, dict) or not t.get('id'):
+                                continue
+                            old = idx.get(str(t['id']))
+                            if old is None:
+                                bucket.append(t)
+                            elif int(t.get('finishAt') or 0) > int(old.get('finishAt') or 0):
+                                old.update(t)
+                    _write_json_obj(path, cur)
+                    summary['manual_traps'] = sum(len(v) for v in cur.values() if isinstance(v, list))
+            except Exception:
+                summary['manual_traps'] = 0
+
+            try:
+                db_mod.log_operation(
+                    '导入JSON', 'system', None,
+                    '账号新增{} 更新{} 跳过{}；日志+{}；设备{}；活动{}'.format(
+                        summary['inserted'], summary['updated'], summary['skipped'],
+                        summary['logs_added'], summary.get('devices', 0), summary.get('activities', 0)))
+            except Exception:
+                pass
+
+            return jsonify(dict(
+                ok=True,
+                accounts_inserted=summary['inserted'],
+                accounts_updated=summary['updated'],
+                accounts_skipped=summary['skipped'],
+                creds_bad=summary['creds_bad'],
+                logs_added=summary['logs_added'],
+                devices=summary.get('devices', 0),
+                activities=summary.get('activities', 0),
+                manual_traps=summary.get('manual_traps', 0),
+            ))
+        except Exception:
+            return jsonify({'error': traceback.format_exc()}), 500
+
     # --- 查询账号/密码（加密存储，供起号详情回填）---
     try:
         cred_mod = _load_module('cred_crypto', os.path.join(APPMODS_DIR, 'cred_crypto.pyc'))
