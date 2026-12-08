@@ -649,6 +649,7 @@ DB_FILE = os.environ.get("COC_DB") or "/app/appmods/coc_database.db"
 RES_INTERVAL = int(os.environ.get("COC_RESIDENT_INTERVAL", "3600"))   # 每轮间隔
 RES_STAGGER = int(os.environ.get("COC_RESIDENT_STAGGER", "45"))       # 每行之间的间隔，别把上游打死
 RES_TTL = int(os.environ.get("COC_RESIDENT_TTL", "1800"))             # 30 分钟内查过的本轮跳过
+RES_STAGGER_FIRST = int(os.environ.get("COC_RESIDENT_STAGGER_FIRST", "8"))  # 全没缓存时的首轮间隔
 
 RES = {"round_start": 0, "round_end": 0, "ok": 0, "fail": 0, "skip": 0,
        "jobs": 0, "busy": False, "next": 0, "items": [], "last_error": "",
@@ -736,6 +737,13 @@ def resident_round():
     with RES_LOCK:
         RES.update(jobs=len(jobs), round_start=t0, round_end=0, ok=0, fail=0,
                    skip=0, busy=True, items=[], last_error="", th_written=0)
+    # 大部分号还没缓存时（刚部署 / 刚导入数据）这一轮快一点，
+    # 别让人干等 45 秒 × 15 个号；平时仍按 45 秒错开，不把上游打爆。
+    gap = RES_STAGGER
+    if jobs:
+        filled = sum(1 for j in jobs if has_snapshot(j))
+        if filled < max(1, len(jobs) // 2):
+            gap = RES_STAGGER_FIRST
     for j in jobs:
         row = {"id": j["id"], "name": j["name"], "tag": j["tag"], "acc": j["acc"]}
         try:
@@ -772,7 +780,7 @@ def resident_round():
             with RES_LOCK:
                 RES["fail"] += 1
                 RES["items"].append(row)
-        time.sleep(RES_STAGGER)
+        time.sleep(gap)
     with RES_LOCK:
         items = list(RES["items"])
     now = int(time.time())
@@ -789,6 +797,80 @@ def resident_round():
         nxt = now + 900                     # 没取到起号/全失败：15 分钟后再试
     with RES_LOCK:
         RES.update(round_end=int(time.time()), busy=False, next=nxt)
+
+
+# ---- 没有缓存时补抓一轮：起号列表打开时如果某个号还没快照，主动去上游查 ----
+ENSURE = {"busy": False, "started": 0, "done": 0, "total": 0, "last": 0, "last_error": ""}
+ENSURE_LOCK = threading.Lock()
+ENSURE_BATCH = int(os.environ.get("COC_ENSURE_BATCH", "6"))   # 一轮最多补抓几个号，别把上游打爆
+ENSURE_GAP = float(os.environ.get("COC_ENSURE_GAP", "1.0"))   # 两个号之间的间隔
+
+
+def has_snapshot(job):
+    snap = snap_load(job["acc"], job["tag"]) or {}
+    return bool((snap.get("report") or {}).get("profile"))
+
+
+def ensure_round(jobs):
+    """按顺序补抓一批没有快照的号，成功与否都写日志，不抛异常。"""
+    batch = jobs[:max(1, ENSURE_BATCH)]
+    with ENSURE_LOCK:
+        ENSURE.update(busy=True, started=int(time.time()), done=0,
+                      total=len(batch), last_error="")
+    try:
+        for j in batch:
+            try:
+                st = sess(j["acc"], j["pwd"], j["tag"])
+                fresh = st.get("report") and st.get("last_ts") and \
+                    (time.time() - _int(st.get("last_ts")) < RES_TTL)
+                if not fresh and retry_wait(st) <= 0:
+                    do_query(st, "ensure")
+            except Exception as e:
+                print("[ensure] %s 补抓失败：%s" % (j.get("acc"), e), flush=True)
+                with ENSURE_LOCK:
+                    ENSURE["last_error"] = str(e)[:200]
+            with ENSURE_LOCK:
+                ENSURE["done"] += 1
+            time.sleep(ENSURE_GAP)
+    finally:
+        with ENSURE_LOCK:
+            ENSURE.update(busy=False, last=int(time.time()))
+
+
+def ensure_start(jobs):
+    """起一个后台补抓线程；已经在跑就不重复起。返回是否真的启动了。"""
+    if not jobs:
+        return False
+    with ENSURE_LOCK:
+        if ENSURE.get("busy"):
+            return False
+        if RES.get("busy"):     # 常驻那一轮正在跑，等它跑完再说，避免同时打上游
+            return False
+        ENSURE["busy"] = True   # 先占位，防并发
+    def _run():
+        try:
+            ensure_round(jobs)
+        except Exception as e:
+            print("[ensure] 补抓线程异常：%s" % e, flush=True)
+            with ENSURE_LOCK:
+                ENSURE.update(busy=False, last_error=str(e)[:200])
+    threading.Thread(target=_run, daemon=True).start()
+    return True
+
+
+def ensure_status():
+    """补抓状态；如果补抓没在跑但常驻那轮正在跑，就把常驻进度当进度报给前端。"""
+    with ENSURE_LOCK:
+        d = dict(ENSURE)
+    d.setdefault("source", "ensure")
+    if not d.get("busy") and RES.get("busy"):
+        with RES_LOCK:
+            bus = _int(RES.get("ok"), 0) + _int(RES.get("fail"), 0) + _int(RES.get("skip"), 0)
+            d.update(busy=True, source="resident",
+                     started=_int(RES.get("round_start"), 0),
+                     total=_int(RES.get("jobs"), 0), done=bus)
+    d["waiting"] = max(0, _int(d.get("total"), 0) - _int(d.get("done"), 0)) if d.get("busy") else 0
+    return d
 
 
 def resident_loop():
@@ -1709,7 +1791,17 @@ def api_upgrades():
                              "helpers": helpers_of(prof),
                              "updated": snap.get("captured_at") or "",
                              "ups": ups}
-    return jsonify({"ok": True, "rows": out})
+    # 没有缓存的号：顺手在上游补抓一轮（后台线程，不阻塞这次响应）
+    # 前端看到 warming / missing 就显示"正在抓取"并隔几秒重新取一次。
+    missing = [j for j in jobs if not out.get(str(j["id"]), {}).get("updated")]
+    started = False
+    if request.args.get("ensure") == "1":
+        started = ensure_start(missing)
+    ensure = ensure_status()
+    return jsonify({"ok": True, "rows": out,
+                    "missing": len(missing),
+                    "warming": bool(ensure.get("busy")) or started,
+                    "ensure": ensure})
 
 
 @app.get("/api/resident")

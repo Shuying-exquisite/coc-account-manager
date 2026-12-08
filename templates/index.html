@@ -703,6 +703,9 @@
         /* 家乡段固定预留 9 格宽度（7 工人 + 战宠 + 研究），图标连排，空白只留在尾部 */
         .upg-home { min-width: 354px; }
         .upg-empty { font-size: 11px; color: var(--text-muted); }
+        /* 无缓存补抓中的提示：轻轻呼吸，让人知道是在等数据而不是坏了 */
+        .upg-wait, .idle-wait { color: var(--accent-text, #b07d18); font-size: 11px; animation: waitPulse 1.6s ease-in-out infinite; }
+        @keyframes waitPulse { 0%,100% { opacity: .55; } 50% { opacity: 1; } }
 
         /* 起号详情只读卡片 */
         .detail-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px 20px; }
@@ -2223,10 +2226,15 @@
 
         async function fetchRaisingUpgrades() {
             try {
-                const res = await fetch('/panel/api/upgrades', { cache: 'no-store' });
+                // ensure=1：哪个号还没有缓存，就让面板顺手去上游补抓一轮
+                const res = await fetch('/panel/api/upgrades?ensure=1', { cache: 'no-store' });
                 if (!res.ok) return null;
                 const j = await res.json();
-                return (j && j.rows) || null;
+                if (!j) return null;
+                return { rows: j.rows || {},
+                         warming: !!j.warming,
+                         missing: parseInt(j.missing, 10) || 0,
+                         ensure: j.ensure || {} };
             } catch (e) {
                 return null;
             }
@@ -2336,6 +2344,8 @@
         function upgLineHtml(row, rid) {
             if (!row) return '<span class="upg-empty">暂无数据，等本次查询完成</span>';
             const ups = row.ups || [];
+            // updated 为空 = 这个号还没有任何快照，此时面板正在上游补抓
+            const noCache = !row.updated;
             // 先家乡、后夜世界；每段内部按 建筑 → 陷阱 → 英雄 → 战宠 → 兵种 → 法术
             const world = (u) => /夜世界/.test(u.cat || '') ? 1 : 0;
             const kind = (u) => {
@@ -2353,7 +2363,21 @@
             const home = list.filter(u => world(u) === 0);
             const bb = list.filter(u => world(u) === 1);
             const parts = ['<span class="upg-label">升级中</span>'];
-            if (!list.length) parts.push('<span class="upg-empty">当前没有正在升级的项目</span>');
+            if (!list.length) {
+                if (noCache) {
+                    const st = raisingLoadState || {};
+                    const pg = (st.total > 0)
+                        ? `（本批 ${Math.min(st.done || 0, st.total)}/${st.total}）` : '';
+                    parts.push(`<span class="upg-empty upg-wait">⏳ 还没有缓存，正在向上游查询一轮${pg}</span>`);
+                } else {
+                    parts.push('<span class="upg-empty">当前没有正在升级的项目</span>');
+                }
+            }
+            // 没有快照时工人/研究数是 0，别摆一排 0 误导人，只留「＋陷阱」
+            if (noCache && !list.length) {
+                parts.push(trapAddChipHtml(rid, 0));
+                return parts.join('');
+            }
             // 家乡段固定预留 9 格（7 工人 + 战宠 + 研究）的宽度：
             // 图标从左连排、不留空格子，空出来的位置只作为尾巴上的空白，避免把中间的图标隔开
             parts.push(staffBadgeHtml(0, staff));
@@ -2420,7 +2444,16 @@
         async function decorateRaisingUpgrades() {
             const tbody = document.getElementById('raisingTableBody');
             if (!tbody) return;
-            const rows = await fetchRaisingUpgrades();
+            const payload = await fetchRaisingUpgrades();
+            const rows = payload ? payload.rows : null;
+            // 没有缓存时面板会去上游补抓，这里记住状态：显示提示 + 自动轮询
+            raisingLoadState = {
+                warming: !!(payload && payload.warming),
+                missing: payload ? payload.missing : 0,
+                done: payload && payload.ensure ? (parseInt(payload.ensure.done, 10) || 0) : 0,
+                total: payload && payload.ensure ? (parseInt(payload.ensure.total, 10) || 0) : 0,
+                ok: !!payload
+            };
             // 先清掉旧的第二行，避免重复叠加
             tbody.querySelectorAll('tr.upg-row').forEach(tr => tr.remove());
             tbody.querySelectorAll('tr[data-rid]').forEach(tr => {
@@ -2438,6 +2471,24 @@
             bindRaisingTrapClicks(tbody);
             updateRaisingIdleBar(rows);
             scheduleTrapExpiry(rows);
+            scheduleEnsurePoll();
+        }
+
+        // 无缓存补抓期间自动重取：面板每轮补 6 个号，抓完下一轮接着补，直到全部有缓存
+        let raisingLoadState = { warming: false, missing: 0, done: 0, total: 0, ok: false };
+        let ensurePollTimer = null;
+        let ensurePollCount = 0;
+        function scheduleEnsurePoll() {
+            if (ensurePollTimer) { clearTimeout(ensurePollTimer); ensurePollTimer = null; }
+            const busy = raisingLoadState.ok && raisingLoadState.missing > 0;
+            if (!busy) { ensurePollCount = 0; return; }
+            if (ensurePollCount >= 150) return;   // 最多盯 25 分钟（上游一台设备跑一个号可能要 1-3 分钟）
+            ensurePollCount++;
+            ensurePollTimer = setTimeout(() => {
+                if (!document.getElementById('raisingTableBody')) return;
+                if (!document.getElementById('raisingModalOverlay').classList.contains('active')) return;
+                decorateRaisingUpgrades();
+            }, 10000);
         }
 
         // 手动陷阱到了完工时间就自动重绘一次，把它从「升级中」摘掉
@@ -2999,8 +3050,29 @@
                 'title="手动记录每台设备在干什么：出租 / 做活动 / 起号中 / 空闲">' +
                 '🗂 设备记录<small>手动记占用</small></button>' +
                 '</div></div>';
+            // 一个号都还没有快照时，不能报「都在忙」——那只是没数据
+            const startedCount = Object.keys(rows || {})
+                .filter(rid => rows[rid] && rows[rid].updated).length;
+            const st = raisingLoadState || {};
+            let idleMoreHint = '';
+            if (!startedCount && (st.warming || st.missing > 0)) {
+                const pg = (st.total > 0)
+                    ? `（${Math.min(st.done || 0, st.total)}/${st.total}，抓完自动刷新）` : '';
+                bar.innerHTML = '<div class="idle-lines">' +
+                    `<span class="idle-wait">⏳ 这些号还没有缓存，正在向上游查询一轮${pg}</span>` +
+                    '</div>' + sideHtml;
+                ensureIdleRefreshBtn(bar.querySelector('.idle-side-in'));
+                return;
+            }
+            if (startedCount && (st.warming || st.missing > 0)) {
+                // 已经有部分号拿到数据了：正常显示空闲情况，末尾补一句"还在补几个号"
+                idleMoreHint = `<span class="idle-wait">⏳ 还有 ${st.missing} 个号在补抓（${Math.min(st.done || 0, st.total)}/${st.total}）</span>`;
+            } else {
+                idleMoreHint = '';
+            }
             if (!idleW.length && !idleL.length && !idleA.length && !idleAs.length && !idleP.length) {
-                bar.innerHTML = '<div class="idle-lines"><span style="color:#22c55e;">全部建筑工人、研究员、学徒、助手、战宠位都在忙</span></div>'
+                bar.innerHTML = '<div class="idle-lines"><span style="color:#22c55e;">全部建筑工人、研究员、学徒、助手、战宠位都在忙</span>'
+                              + idleMoreHint + '</div>'
                               + sideHtml;
                 ensureIdleRefreshBtn(bar.querySelector('.idle-side-in'));
                 return;
@@ -3011,6 +3083,7 @@
                 idleLineHtml('空闲战宠', idleP, 'idle-pet', 'jump') +
                 idleLineHtml('空闲学徒', idleA, 'idle-help', 'jump') +
                 idleLineHtml('空闲助手', idleAs, 'idle-help', 'jump') +
+                idleMoreHint +
                 '</div>' + sideHtml;
             ensureIdleRefreshBtn(bar.querySelector('.idle-side-in'));
         }
@@ -3410,7 +3483,8 @@
             if (hint) hint.textContent = '';
             if (input) input.style.borderColor = '';
             try {
-                const rows = await fetchRaisingUpgrades();
+                const payload = await fetchRaisingUpgrades();
+                const rows = payload ? payload.rows : null;
                 const r = rows && rows[String(id)];
                 const th = r ? (r.townHall || 0) : 0;
                 if (!th) return;
